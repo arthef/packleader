@@ -1,50 +1,38 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# PackLeader Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Useful and Simple
+Every feature MUST help a hunter play better in a common situation. A feature that needs an explanation from its author to be usable MUST be simplified or dropped. The add-on MUST be useful right after installation, with no setup.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Complete, Without Bloat
+The essential hunter features listed in the active spec MUST all be implemented. Anything outside that list MUST NOT be added unless the owner approves it. Each option MUST have a stated reason to exist; a good default is preferred over an option.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Honest Display
+WoW Forever hides some data from add-ons, especially in combat. When a value is hidden or unknown, the add-on MUST show that it is unknown or show nothing. It MUST NOT guess and present the guess as fact. Estimated values, such as distance, MUST be shown as estimates.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Safe in Combat
+The add-on MUST NOT raise Lua errors, block protected actions, or slow the game noticeably. Code MUST check for hidden values before comparing or calculating with them. Changes to protected buttons MUST wait until combat ends.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Verified in the Game
+Logic that can run outside the game MUST have automated tests. Behavior that depends on the game client MUST be checked in the WoW Forever client before it is called done, and the check MUST be recorded. Third-party descriptions of the game API are leads, not proof.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Constraints
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- Platform: World of Warcraft Forever, hunter characters only. The add-on stays inactive for other classes.
+- No required dependency on other add-ons.
+- The add-on follows Blizzard's add-on policy. It informs the player and does not play for them.
+- License: MIT. Code or assets from other projects are used only when their license allows it, with credit.
+- First language: English.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Development Workflow
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Specs, plans, and tasks live in git under `specs/`. The owner's decisions and the current phase live on the Nunc Age dashboard.
+- Work is done one phase at a time, in slices that can be tested alone. Unclear scope goes to the owner before it is built.
+- `WEBSITE_BRIEF.md` is updated whenever user-facing features or releases change.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution takes precedence over other project practices. An amendment needs the owner's approval, a version change, and a note of what changed. Versions follow semantic versioning: major for removed or redefined principles, minor for new ones, patch for wording. Every plan checks itself against these principles.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-28

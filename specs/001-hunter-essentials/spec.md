@@ -1,0 +1,154 @@
+# Feature Specification: Hunter Essentials
+
+**Feature Branch**: `001-hunter-essentials`
+
+**Created**: 2026-12-28
+
+**Status**: Draft
+
+**Input**: Owner's request: a simple hunter add-on for WoW Forever without bloat, but with all essential elements: distance bar with dead zone, auto-shot timer with movement mark, Growl warning, aspect warnings, low ammo warning, aggro indicator, pet panel with feed button, and a small window with suggestions.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Stay at the right distance (Priority: P1)
+
+While fighting, the hunter sees a bar that shows where the target is: melee, dead zone, shooting range, or too far.
+
+**Why this priority**: Standing in the dead zone or out of range stops ranged damage.
+
+**Independent Test**: Target an enemy and walk from beyond shooting range into melee. The bar changes at each boundary.
+
+**Acceptance Scenarios**:
+
+1. **Given** an attackable target in shooting range, **When** the hunter looks at the bar, **Then** it shows the range zone and an estimated distance band.
+2. **Given** a target in the dead zone, **When** the hunter is too close to shoot and too far for melee, **Then** the dead zone is clearly highlighted.
+3. **Given** no attackable target, **When** the target is cleared, **Then** the bar is hidden.
+
+---
+
+### User Story 2 - Move without losing auto shots (Priority: P1)
+
+The hunter sees a bar that fills until the next auto shot, with a mark that shows the last moment at which moving is safe.
+
+**Why this priority**: Moving at the wrong time delays shots, which is the most common damage loss.
+
+**Independent Test**: Auto-shoot a target dummy, move only before the mark, and confirm that shots are not delayed.
+
+**Acceptance Scenarios**:
+
+1. **Given** auto shot is active, **When** a shot fires, **Then** the bar restarts and fills over the current ranged attack speed.
+2. **Given** the bar has not reached the mark, **When** the hunter moves and stops before the mark, **Then** the next shot fires on time.
+3. **Given** ranged attack speed changes, **When** the next shot cycle starts, **Then** the bar length and mark match the new speed.
+
+---
+
+### User Story 3 - Avoid common mistakes (Priority: P1)
+
+The hunter gets a clear warning for a wrong Growl setting, a wrong aspect, or low ammo.
+
+**Why this priority**: These mistakes cause wipes or lost damage and are easy to miss.
+
+**Independent Test**: Create each condition in turn and confirm that the warning appears and then clears once fixed.
+
+**Acceptance Scenarios**:
+
+1. **Given** the pet's Growl is set to cast automatically, **When** the hunter is in a dungeon, **Then** a warning says Growl is on.
+2. **Given** Growl is not set to cast automatically, **When** the hunter has left the dungeon, **Then** a warning says Growl is off.
+3. **Given** Aspect of the Cheetah or Aspect of the Pack is active, **When** combat starts, **Then** a warning appears.
+4. **Given** the hunter knows Aspect of the Hawk and it is not active, **When** combat starts, **Then** a warning appears.
+5. **Given** ammo falls below the threshold, **When** the count changes, **Then** a warning shows the remaining amount.
+
+---
+
+### User Story 4 - Know who has aggro (Priority: P2)
+
+The hunter sees whether the target is attacking them, their pet, or someone else.
+
+**Why this priority**: It tells the hunter when to stop shooting or use Feign Death.
+
+**Independent Test**: Let the pet hold a target, then pull aggro, and confirm that the indicator changes.
+
+**Acceptance Scenarios**:
+
+1. **Given** a hostile target in combat, **When** it switches to the hunter, **Then** the indicator changes at once to a danger state.
+2. **Given** a hostile target, **When** the pet holds it, **Then** the indicator shows a safe state.
+
+---
+
+### User Story 5 - Look after the pet (Priority: P2)
+
+The hunter sees the pet's level, experience progress, and hunger in one small panel, and can feed it with one button.
+
+**Why this priority**: An unhappy pet does less damage and can leave.
+
+**Independent Test**: With a hungry pet, press the feed button and confirm that suitable food is used and the hunger state updates.
+
+**Acceptance Scenarios**:
+
+1. **Given** an active pet, **When** the panel is visible, **Then** it shows level, experience bar, and hunger state.
+2. **Given** a hungry pet and suitable food in the bags, **When** the hunter presses feed out of combat, **Then** the pet is fed.
+3. **Given** no suitable food, **When** the hunter looks at the button, **Then** it shows that no food is available.
+
+---
+
+### User Story 6 - Get useful suggestions (Priority: P3)
+
+A small movable window lists things worth doing, such as new abilities the pet can learn at its level.
+
+**Why this priority**: It helps while leveling, but play works without it.
+
+**Independent Test**: Use a pet with an untrained ability available at its level and confirm that the window names it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a pet reaches a level with new abilities, **When** some are not trained, **Then** the window lists them by name and rank.
+2. **Given** nothing to suggest, **When** the hunter plays, **Then** the window stays hidden.
+3. **Given** the window was moved, **When** the hunter logs in again, **Then** it is in the same place.
+
+### Edge Cases
+
+- The game hides a value during combat: the related element shows an unknown state or keeps the last confirmed state, marked as such. It never shows a false warning.
+- The hunter has no pet, a dead pet, or a dismissed pet: pet elements and Growl warnings are hidden.
+- The hunter is below the level at which pets, aspects, or Growl are learned: related elements stay hidden.
+- The pet is at the hunter's level and cannot gain experience: the experience bar shows that instead of an empty bar.
+- The game cannot tell melee range from the dead zone: the bar shows both as "too close to shoot".
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The add-on MUST show the target's range zone and an estimated distance band as a bar with the dead zone marked.
+- **FR-002**: The add-on MUST show time to the next auto shot as a filling bar with a mark for the last safe moment to move.
+- **FR-003**: The add-on MUST warn when Growl casts automatically inside a dungeon, and when it does not after leaving the dungeon.
+- **FR-004**: The add-on MUST warn in combat when Aspect of the Cheetah or Pack is active, and when a known Aspect of the Hawk is not active.
+- **FR-005**: The add-on MUST warn when ammo falls below a threshold that the player can change. The default is 200.
+- **FR-006**: The add-on MUST show whether the current target is attacking the hunter, the pet, or someone else.
+- **FR-007**: The add-on MUST show the pet's level, experience progress, and hunger, and provide a feed button that works out of combat.
+- **FR-008**: The add-on MUST provide a movable suggestion window that includes trainable pet abilities, and that the player can dismiss.
+- **FR-009**: Every visible element MUST be movable and able to be turned off, and its position MUST be kept between sessions.
+- **FR-010**: The add-on MUST be inactive on characters that are not hunters.
+- **FR-011**: When the game hides needed data, the add-on MUST NOT show a guessed value as fact.
+
+### Key Entities
+
+- **Warning**: a condition, its message, and whether it is active now.
+- **Suggestion**: a recommended action, the reason for it, and whether it was dismissed.
+- **Player settings**: position and visibility of each element, and the ammo threshold.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: A hunter can install the add-on and use every element without opening any settings.
+- **SC-002**: Range zone changes appear within 0.2 seconds of crossing a boundary.
+- **SC-003**: Over 50 consecutive auto shots, moving only before the mark causes no delayed shot.
+- **SC-004**: Each warning appears within 1 second of its condition and clears within 1 second of the fix.
+- **SC-005**: A 60-minute session that includes a dungeon produces no errors caused by the add-on.
+- **SC-006**: All settings fit on one screen.
+
+## Assumptions
+
+- WoW Forever limits what add-ons can read. Third-party sources report that exact target distance is not available, and that aura details and enemy data can be hidden in combat. Range zones, auto-shot timing, and aspect badges are already offered by published Forever add-ons, so these features are expected to be possible. Each one is checked in the game before it is built.
+- "Dungeon" also covers raids. Growl warnings elsewhere appear only when the hunter has a pet that knows Growl.
+- The ammo default of 200 is an initial guess for the owner to adjust.
+- Rotation advice, damage meters, and automatic actions are out of scope.
