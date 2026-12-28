@@ -2,12 +2,12 @@
 
 Status: pre-development. Nothing is released. Items marked "To be decided" wait for the owner.
 
-- **Product name:** To be decided (working title: Hunter add-on for WoW Forever)
+- **Product name:** To be decided (working title: PackLeader)
 - **Tagline:** To be decided
 - **Platform:** World of Warcraft Forever, hunter characters
 - **Requirements:** Client interface version to be confirmed in game. Third-party sources report 16001 (1.60.1).
 - **Pricing:** To be decided
-- **Links:** None yet (download page, repository, support)
+- **Links:** Repository `arthef/packleader` (private). No download page yet.
 - **Screenshots and assets:** None yet
 
 ## Planned features (requested, not built)
