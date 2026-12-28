@@ -1,0 +1,26 @@
+# Website brief
+
+Status: pre-development. Nothing is released. Items marked "To be decided" wait for the owner.
+
+- **Product name:** To be decided (working title: Hunter add-on for WoW Forever)
+- **Tagline:** To be decided
+- **Platform:** World of Warcraft Forever, hunter characters
+- **Requirements:** Client interface version to be confirmed in game. Third-party sources report 16001 (1.60.1).
+- **Pricing:** To be decided
+- **Links:** None yet (download page, repository, support)
+- **Screenshots and assets:** None yet
+
+## Planned features (requested, not built)
+
+1. Target distance bar with the dead zone marked
+2. Auto-shot timer bar with a mark showing how long you can move without missing the shot
+3. Growl warning: when active inside a dungeon, and when inactive after leaving one
+4. Aspect warnings: Cheetah or Pack active in combat, or Hawk not active in combat
+5. Low ammo warning
+6. Aggro indicator on the target
+7. Pet level, XP bar, hunger, and a feed button
+8. Small movable window with suggestions, such as new abilities the pet can learn
+
+## Latest release highlights
+
+No releases yet.
