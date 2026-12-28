@@ -6,7 +6,7 @@
 
 **Status**: Approved 2026-12-28
 
-**Input**: Owner's request: a simple hunter add-on for WoW Forever without bloat, but with all essential elements: distance bar with dead zone, auto-shot timer with movement mark, Growl warning, aspect warnings, low ammo warning, aggro indicator, pet panel with feed button, and a small window with suggestions.
+**Input**: Owner's request: a simple hunter add-on for WoW Forever without bloat, but with all essential elements: distance bar with dead zone, auto-shot timer with movement mark, Growl warning, aspect warnings, low ammo warning, aggro indicator, pet panel with feed button, and a small window with suggestions. Added on 2026-12-28: a bar for the 5-second mana rule.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -105,6 +105,21 @@ A small movable window lists things worth doing, such as new abilities the pet c
 2. **Given** nothing to suggest, **When** the hunter plays, **Then** the window stays hidden.
 3. **Given** the window was moved, **When** the hunter logs in again, **Then** it is in the same place.
 
+### User Story 7 - See when mana starts to come back (Priority: P2)
+
+After using mana, the hunter sees a bar that counts the 5 seconds until mana starts to regenerate, and can tell when regeneration has begun.
+
+**Why this priority**: It helps the hunter decide when to pause casting. Requested by the owner on 2026-12-28.
+
+**Independent Test**: Cast a spell that costs mana and wait. The bar runs for 5 seconds and then shows that mana is regenerating.
+
+**Acceptance Scenarios**:
+
+1. **Given** the hunter casts a spell that costs mana, **When** the cast succeeds, **Then** the bar starts a 5-second countdown.
+2. **Given** the countdown is running, **When** the hunter uses mana again, **Then** the countdown restarts.
+3. **Given** 5 seconds have passed without using mana, **When** mana is not full, **Then** the bar shows that mana is regenerating.
+4. **Given** mana is full, **When** no countdown is running, **Then** the bar is hidden.
+
 ### Edge Cases
 
 - The game hides a value during combat: the related element shows an unknown state or keeps the last confirmed state, marked as such. It never shows a false warning.
@@ -128,6 +143,7 @@ A small movable window lists things worth doing, such as new abilities the pet c
 - **FR-009**: Every visible element MUST be movable and able to be turned off, and its position MUST be kept between sessions.
 - **FR-010**: The add-on MUST be inactive on characters that are not hunters.
 - **FR-011**: When the game hides needed data, the add-on MUST NOT show a guessed value as fact.
+- **FR-012**: The add-on MUST show the 5 seconds after the last mana use as a bar, and show when mana regeneration has begun.
 
 ### Key Entities
 

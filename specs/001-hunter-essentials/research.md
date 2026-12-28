@@ -13,6 +13,7 @@ Main source: [forever-addon-kit](https://github.com/Thunderz96/forever-addon-kit
 | Aggro indicator | Threat state of player and pet against the target | One-token threat queries are reported mostly readable | Target's target: identity may be hidden | Which of the two is readable in combat |
 | Pet panel | `GetPetExperience`, `C_PetInfo.GetPetHappiness`, `CanPetEatItem` | Present in the client's function list | None | Values out of and in combat |
 | Feed button | Secure button, set up out of combat | Protected action | Plain button: blocked | Tested in phase 5 |
+| Mana rule bar | Start 5 seconds at the player's own cast that costs mana; read mana to confirm regeneration | Own casts stay readable; mana may be hidden in combat | Mana reads only | Whether mana is readable, and whether the rule is 5 seconds in this game |
 | Settings | Saved variables | Standard | Macros or console variables | An early beta did not load saved variables; check that it is fixed |
 
 ## Rules that follow

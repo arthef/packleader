@@ -169,6 +169,15 @@ local function readPlayer()
     record("shot.speed", try(GetUnitSpeed, "player"))
 end
 
+-- Can an add-on see mana, and when it starts to come back after a cast?
+local function readMana()
+    record("mana.current", try(UnitPower, "player", 0))
+    record("mana.max", try(UnitPowerMax, "player", 0))
+    record("mana.hiddenNow", try(ns(C_Secrets, "ShouldUnitPowerBeSecret"), "player", 0))
+    record("mana.regen", try(GetManaRegen))
+    record("mana.powerRegen", try(GetPowerRegen))
+end
+
 -- What the pet's food list says about each item in the bags. Out of combat only.
 local function readFood()
     if InCombatLockdown() or not ns(C_PetInfo, "CanPetEatItem") or not C_Container then return end
@@ -192,6 +201,7 @@ local STEPS = {
     { "In combat, change to Cheetah and back to Hawk", function() return (seen.aspectCasts or 0) >= 2 end },
     { "Turn Growl autocast off and on again", function() return seen.growl end },
     { "Let your pet hold the enemy, then pull it to you", function() return seen.aggroMe and seen.aggroOther end },
+    { "Cast a spell that costs mana, then wait 10 seconds", function() return seen.manaWait end },
     { "Optional: fight once inside a dungeon", function() return seen.dungeon end },
 }
 
@@ -207,7 +217,7 @@ end
 
 local function createWindow()
     frame = CreateFrame("Frame", "PackLeaderProbeFrame", UIParent, "BackdropTemplate")
-    frame:SetSize(400, 170)
+    frame:SetSize(400, 185)
     frame:SetPoint("TOP", 0, -140)
     if frame.SetBackdrop then
         frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
@@ -232,6 +242,8 @@ local function sample()
     readAspects()
     readPet()
     readPlayer()
+    readMana()
+    if seen.lastManaCast and GetTime() - seen.lastManaCast >= 10 then seen.manaWait = true end
     if InCombatLockdown() and context() ~= "combat/world" then seen.dungeon = true end
     updateWindow()
 end
@@ -251,7 +263,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.1.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.2.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -279,12 +291,27 @@ end
 function handlers.UNIT_SPELLCAST_SUCCEEDED(_, _, spellID)
     record("cast.playerSpellID", describe(spellID))
     if isSecret(spellID) then return end
-    addLog("cast", tostring(spellID) .. " " .. try(ns(C_Spell, "GetSpellName"), spellID))
+    local cost = try(function()
+        local costs = C_Spell.GetSpellPowerCost(spellID)
+        if isSecret(costs) then return costs end
+        for _, c in ipairs(costs or {}) do
+            if isSecret(c.type) or c.type == 0 then return c.cost end
+        end
+        return "no mana"
+    end)
+    record("mana.spellCost", cost)
+    addLog("cast", tostring(spellID) .. " " .. try(ns(C_Spell, "GetSpellName"), spellID) .. " | mana cost " .. cost)
+    if cost ~= "no mana" and cost ~= "0" and kindOf(cost) ~= "error" then seen.lastManaCast = GetTime() end
     if spellID == AUTO_SHOT then seen.shots = (seen.shots or 0) + 1 end
     local ok, name = pcall(ns(C_Spell, "GetSpellName") or tostring, spellID)
     if ok and not isSecret(name) and type(name) == "string" and name:find("^Aspect") and InCombatLockdown() then
         seen.aspectCasts = (seen.aspectCasts or 0) + 1
     end
+end
+
+function handlers.UNIT_POWER_UPDATE(_, power)
+    if isSecret(power) then return addLog("mana", "event with hidden type") end
+    if power == "MANA" then addLog("mana", try(UnitPower, "player", 0)) end
 end
 
 events:SetScript("OnEvent", function(_, event, ...)
@@ -296,6 +323,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 -- An unknown event name raises an error on this client, so register it safely.
 pcall(events.RegisterEvent, events, "PLAYER_SWING")
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
 
 SLASH_PACKLEADERPROBE1 = "/plp"
 SlashCmdList.PACKLEADERPROBE = function()

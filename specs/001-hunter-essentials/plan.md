@@ -24,14 +24,14 @@ A small add-on with separate logic and display. First, a test add-on records wha
 
 **Constraints**: Hidden values in combat; no protected changes in combat
 
-**Scale/Scope**: Eight features, one settings screen, hunters only
+**Scale/Scope**: Nine features, one settings screen, hunters only
 
 ## Constitution Check
 
 | Principle | Result |
 |---|---|
 | I. Useful and Simple | Pass: works with defaults |
-| II. Complete, Without Bloat | Pass: only the eight approved features |
+| II. Complete, Without Bloat | Pass: only the approved features |
 | III. Honest Display | Pass: readings carry a hidden or unavailable state |
 | IV. Safe in Combat | Pass: values are tested before use; secure changes wait |
 | V. Verified in the Game | Pass: phase 2 comes before feature work |

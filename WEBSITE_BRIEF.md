@@ -20,6 +20,7 @@ Status: pre-development. Nothing is released. Items marked "To be decided" wait 
 6. Aggro indicator on the target
 7. Pet level, XP bar, hunger, and a feed button
 8. Small movable window with suggestions, such as new abilities the pet can learn
+9. Bar for the 5-second mana rule, showing when mana starts to regenerate
 
 ## Latest release highlights
 

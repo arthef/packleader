@@ -13,7 +13,8 @@
 5. In combat, change to Aspect of the Cheetah and back to Hawk.
 6. Turn Growl autocast off and on again.
 7. Let the pet hold the enemy, then pull it to you.
-8. Optional: fight once inside a dungeon.
-9. Type `/reload`. Results are in `WTF/Account/<account>/SavedVariables/PackLeaderProbe.lua`.
+8. Cast a spell that costs mana, then wait 10 seconds without casting.
+9. Optional: fight once inside a dungeon.
+10. Type `/reload`. Results are in `WTF/Account/<account>/SavedVariables/PackLeaderProbe.lua`.
 
 Each login or `/reload` starts a new recording and keeps the last five.

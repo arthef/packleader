@@ -28,6 +28,11 @@ function CheckInteractDistance(_, i) return dist < 10 end
 C_UnitAuras = { GetPlayerAuraBySpellID=function(id) if combat then return SECRET end if id==13165 then return {name="Aspect of the Hawk"} end end,
   GetAuraDataByIndex=function(_, i) if combat then error("hidden") end if i==1 then return {name="Aspect of the Hawk",spellId=13165} end end }
 C_Secrets = { GetSpellAuraSecrecy=function() return 2 end, ShouldAurasBeSecret=function() return combat end }
+mana = 1000
+function UnitPower() return combat and SECRET or mana end
+function UnitPowerMax() return 1500 end
+function GetManaRegen() return 10, 2 end
+C_Spell.GetSpellPowerCost=function(id) if id==75 then return {} end return {{type=0,cost=50}} end
 function GetShapeshiftForm() return 0 end
 function GetPetExperience() return 100, 2000 end
 C_PetInfo = { GetPetHappiness=function() return 3, 125, 5 end, CanPetEatItem=function(id) return id==1 end }
@@ -77,8 +82,12 @@ def test_full_run():
     for _ in range(10):
         lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",75); fire("PLAYER_SWING",2.8,2)')
     lua.execute('for i=1,2 do fire("UNIT_SPELLCAST_SUCCEEDED","player","x",13165) end inside=true; tick()')
-    assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results").keys())
+    lua.execute('fire("UNIT_POWER_UPDATE","player","MANA"); now=5; tick()')
     assert lua.eval("last").count("done") == 6, lua.eval("last")
+    lua.execute('now=10; combat=false; fire("UNIT_POWER_UPDATE","player","MANA"); tick()')
+    assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results").keys())
+    assert lua.eval("last").count("done") == 7, lua.eval("last")
+    assert len(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].logs.mana")) == 2
     assert result(lua, "aspect.hawk", "calm/world", "readable").last == "active, Aspect of the Hawk"
     assert result(lua, "aspect.hawk", "combat/world", "hidden")
     assert result(lua, "aggro.targetIsMe", "combat/world", "hidden")
