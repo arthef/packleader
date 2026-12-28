@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: PackLeader Probe
+## Notes: Test tool. Records which game data add-ons can read. Remove it after the test.
+## Author: arthef
+## Version: 0.1.0
+## SavedVariables: PackLeaderProbeDB
+
+Probe.lua

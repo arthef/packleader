@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft
+**Status**: Approved 2026-12-28
 
 **Input**: Owner's request: a simple hunter add-on for WoW Forever without bloat, but with all essential elements: distance bar with dead zone, auto-shot timer with movement mark, Growl warning, aspect warnings, low ammo warning, aggro indicator, pet panel with feed button, and a small window with suggestions.
 

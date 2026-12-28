@@ -13,5 +13,5 @@
 - [x] Edge cases are identified
 - [x] Scope is clearly bounded
 - [x] Dependencies and assumptions identified
-- [ ] Owner has approved the spec
+- [x] Owner has approved the spec (2026-12-28)
 - [ ] In-game check of data access in combat (range, auras, aggro, hunger)
