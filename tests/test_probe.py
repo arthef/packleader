@@ -66,7 +66,7 @@ def start(setup=""):
 
 
 def result(lua, test, ctx, kind):
-    return lua.eval(f'(PackLeaderProbeDB.results["{test}"]["{ctx}"] or {{}})["{kind}"]')
+    return lua.eval(f'(PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results["{test}"]["{ctx}"] or {{}})["{kind}"]')
 
 
 def test_full_run():
@@ -77,23 +77,30 @@ def test_full_run():
     for _ in range(10):
         lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",75); fire("PLAYER_SWING",2.8,2)')
     lua.execute('for i=1,2 do fire("UNIT_SPELLCAST_SUCCEEDED","player","x",13165) end inside=true; tick()')
-    assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.results").keys())
+    assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results").keys())
     assert lua.eval("last").count("done") == 6, lua.eval("last")
     assert result(lua, "aspect.hawk", "calm/world", "readable").last == "active, Aspect of the Hawk"
     assert result(lua, "aspect.hawk", "combat/world", "hidden")
     assert result(lua, "aggro.targetIsMe", "combat/world", "hidden")
     assert result(lua, "pet.growl", "combat/world", "readable")
     assert result(lua, "pet.loyalty", "calm/world", "missing")
-    assert lua.eval("PackLeaderProbeDB.results['pet.foodInBags']['calm/world'].readable.last") == "5"
-    assert len(lua.eval("PackLeaderProbeDB.logs.range")) >= 4
-    assert len(lua.eval("PackLeaderProbeDB.logs.swing")) == 10
+    assert lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results['pet.foodInBags']['calm/world'].readable.last") == "5"
+    assert len(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].logs.range")) >= 4
+    assert len(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].logs.swing")) == 10
 
 
 def test_hidden_everywhere_does_not_fail():
     lua = start("combat=true; function UnitThreatSituation() return SECRET end "
                 "function GetPetExperience() return SECRET, SECRET end function UnitCanAttack() return SECRET end")
     lua.execute('tick(); fire("PLAYER_SWING", SECRET, SECRET); fire("UNIT_SPELLCAST_SUCCEEDED","player","x",SECRET)')
-    assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.results").keys())
+    assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results").keys())
+
+
+def test_earlier_runs_are_kept():
+    lua = start("PackLeaderProbeDB={runs={{old=1},{old=2},{old=3},{old=4},{old=5}}}")
+    assert len(lua.eval("PackLeaderProbeDB.runs")) == 5
+    assert lua.eval("PackLeaderProbeDB.runs[1].old") == 2
+    assert lua.eval("PackLeaderProbeDB.runs[5].loadedRuns") == 5
 
 
 def test_unknown_event_and_other_class():

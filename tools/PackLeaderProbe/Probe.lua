@@ -246,8 +246,12 @@ function handlers.PLAYER_LOGIN()
         return
     end
     local version, build, _, interface = GetBuildInfo()
-    PackLeaderProbeDB = {
-        probe = "0.1.0", results = {}, logs = {},
+    -- Earlier runs are kept, so a later login cannot erase results. A second run
+    -- with loadedRuns = 0 means the client did not load saved variables.
+    local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
+    saved.runs = saved.runs or {}
+    db = {
+        probe = "0.1.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -255,7 +259,9 @@ function handlers.PLAYER_LOGIN()
             return s.name, s.minRange, s.maxRange
         end),
     }
-    db = PackLeaderProbeDB
+    table.insert(saved.runs, db)
+    if #saved.runs > 5 then table.remove(saved.runs, 1) end
+    PackLeaderProbeDB = saved
     createWindow()
     readFood()
     C_Timer.NewTicker(0.25, function()

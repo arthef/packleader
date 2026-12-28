@@ -16,4 +16,4 @@
 8. Optional: fight once inside a dungeon.
 9. Type `/reload`. Results are in `WTF/Account/<account>/SavedVariables/PackLeaderProbe.lua`.
 
-Each login or `/reload` starts a new recording, so stop after step 9 and share the results first.
+Each login or `/reload` starts a new recording and keeps the last five.
