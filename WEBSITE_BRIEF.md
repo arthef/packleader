@@ -7,7 +7,7 @@ Status: pre-development. Nothing is released. Items marked "To be decided" wait 
 - **Platform:** World of Warcraft Forever, hunter characters
 - **Requirements:** Client interface version to be confirmed in game. Third-party sources report 16001 (1.60.1).
 - **Pricing:** To be decided
-- **Links:** Repository `arthef/packleader` (private). No download page yet.
+- **Links:** Repository https://github.com/arthef/packleader (public, MIT license). No download page yet.
 - **Screenshots and assets:** None yet
 
 ## Planned features (requested, not built)
