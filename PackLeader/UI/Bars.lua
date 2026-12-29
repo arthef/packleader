@@ -7,7 +7,8 @@ PL.Bars = Bars
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local COLORS = {
     green = { 0.25, 0.75, 0.30 }, red = { 0.85, 0.20, 0.15 }, amber = { 0.95, 0.65, 0.10 },
-    blue = { 0.25, 0.50, 0.95 }, gray = { 0.45, 0.45, 0.45 },
+    blue = { 0.15, 0.35, 0.90 }, brightBlue = { 0.35, 0.65, 1.00 }, brown = { 0.55, 0.33, 0.13 },
+    gray = { 0.45, 0.45, 0.45 },
 }
 
 local function texture(parent, layer, color, alpha)
@@ -73,18 +74,18 @@ function Bars.create()
     local r = create("range", "Distance", 0, -150, 240, 16)
     local R = PL.Range
     local unit = 240 / R.SCALE
-    r.unit, r.zones = unit, {}
-    for i, z in ipairs({
-        { 0, R.MELEE, COLORS.amber }, { R.MELEE, R.MIN_SHOT, COLORS.red },
-        { R.MIN_SHOT, R.MAX_SHOT, COLORS.green }, { R.MAX_SHOT, R.SCALE, COLORS.gray },
-    }) do
-        local t = texture(r, "ARTWORK", z[3], 0.35)
-        t:SetPoint("TOPLEFT", z[1] * unit, 0)
-        t:SetSize((z[2] - z[1]) * unit, 16)
-        r.zones[i] = t
-    end
-    r.band = texture(r, "OVERLAY")
+    r.unit = unit
+    -- The whole bar takes the color of the zone; the band shows where the target is.
+    r.tint = texture(r, "BORDER", COLORS.gray, 0.45)
+    r.tint:SetAllPoints()
+    r.band = texture(r, "ARTWORK")
     r.band:SetHeight(16)
+    -- Thin lines mark both ends of the dead zone.
+    for _, yards in ipairs({ R.MELEE, R.MIN_SHOT }) do
+        local line = texture(r, "OVERLAY", { 1, 1, 1 }, 0.8)
+        line:SetPoint("TOP", r, "TOPLEFT", yards * unit, 0)
+        line:SetSize(1, 16)
+    end
 
     local s = create("shot", "Auto shot", 0, -172, 240, 12)
     addFill(s)
@@ -103,19 +104,23 @@ end
 function Bars.showWarnings(list) Bars.warnings.text:SetText(table.concat(list, "\n")) end
 
 local ZONES = {
-    melee = { "Melee", COLORS.amber }, dead = { "DEAD ZONE", COLORS.red },
+    melee = { "Melee", COLORS.brown }, dead = { "DEAD ZONE", COLORS.red },
     close = { "Too close to shoot", COLORS.red }, range = { "%d-%d yd", COLORS.green },
     far = { "Too far", COLORS.gray },
 }
 
+local function tint(f, color) f.tint:SetVertexColor(color[1], color[2], color[3], 0.45) end
+
 function Bars.showRange(zone)
     local f = Bars.range
     if not zone.name then
+        tint(f, COLORS.gray)
         f.band:Hide()
         f.text:SetText("?")
         return
     end
     local look = ZONES[zone.name]
+    tint(f, look[2])
     f.band:ClearAllPoints()
     f.band:SetPoint("TOPLEFT", zone.from * f.unit, 0)
     f.band:SetWidth((zone.to - zone.from) * f.unit)
@@ -136,9 +141,9 @@ end
 
 function Bars.showMana(state)
     if state.phase == "wait" then
-        fill(Bars.mana, state.progress, COLORS.gray, ("%.1f"):format(state.remaining))
+        fill(Bars.mana, state.progress, COLORS.blue, ("%.1f"):format(state.remaining))
     else
-        fill(Bars.mana, 1, COLORS.blue, "Regenerating")
+        fill(Bars.mana, 1, COLORS.brightBlue, "Regenerating")
     end
 end
 
@@ -146,7 +151,10 @@ Bars.IDLE = { range = "Distance: no target", shot = "Auto shot", mana = "5-secon
 
 function Bars.showIdle(key)
     local f = Bars[key]
-    if f.band then f.band:Hide() end
+    if f.band then
+        f.band:Hide()
+        tint(f, COLORS.gray)
+    end
     if f.mark then f.mark:Hide() end
     if f.fill then f.fill:SetValue(0) end
     f.text:SetText(Bars.IDLE[key])

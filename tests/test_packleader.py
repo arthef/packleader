@@ -43,6 +43,7 @@ local function object(name)
     if k=="Show" then self.shown=true elseif k=="Hide" then self.shown=false
     elseif k=="SetShown" then assert(type(a)=="boolean"); self.shown=a
     elseif k=="IsShown" then return self.shown
+    elseif k=="SetVertexColor" or k=="SetStatusBarColor" then self.color=a..","..b
     elseif k=="SetText" then self.words=a elseif k=="SetValue" then self.value=a
     elseif k=="GetPoint" then return "TOP", nil, "TOP", 11, -22
     elseif k=="SetPoint" then self.point={a,b,c,d,e}
@@ -94,6 +95,18 @@ def test_range_bar():
     assert lua.eval('words("range")') == "?"
     lua.execute("target=false; step(0.1)")
     assert not lua.eval('shown("range")')
+
+
+def test_colors():
+    lua = client()
+    color = lua.eval("function() step(0.1) return named.PackLeader_range.tint.color end")
+    assert color() == "0.25,0.75"  # green in range
+    lua.execute("r.shot=false")
+    assert color() == "0.85,0.2"  # red in the dead zone
+    lua.execute("r.melee=true")
+    assert color() == "0.55,0.33"  # brown in melee
+    lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",14283); step(1)')
+    assert lua.eval("named.PackLeader_mana.fill.color") == "0.15,0.35"  # blue
 
 
 def test_shot_cycle():
