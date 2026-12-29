@@ -44,6 +44,7 @@ Each login or `/reload` starts a new recording and keeps the last five.
 1. Let the pet hold an enemy. The aggro bar is green: "Your pet has it". Pull it to you: red, "ON YOU".
 2. In a group, target an enemy that someone else holds: "Someone else has it".
 3. Compare the pet panel's level, experience, and mood with the pet window.
-4. Without food for the pet, the feed button says "No food". With food, it shows the food and the amount; point at it to see which food.
+4. Without food for the pet, the feed button says "None". With food, it shows the food and the amount; point at it to see which food.
 5. Click the button outside a fight. The pet eats.
-6. Type `/packleader move`, drag the pet panel, and type it again. This does not work during a fight.
+6. Type `/packleader move` and drag any item: all of them move together. Right-click an item to move it on its own, and right-click again to put it back. Type the command again when done. This does not work during a fight.
+7. Turn enemy name plates on (V by default). In a fight, a sign over the target says PET, ON YOU, CAREFUL, or OTHER.

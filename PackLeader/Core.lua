@@ -28,6 +28,7 @@ local function updateRange()
     display("range", zone, Bars.showRange)
     local holder = zone and PL.Aggro.holder(Read.threat("player"), Read.threat("pet")) or nil
     display("aggro", holder, Bars.showAggro)
+    Bars.showEnemy(not PL.db.off.enemy and holder or nil, holder and Read.targetPlate())
 end
 
 -- The panel holds a protected button: create, show, hide, and set it only out of combat.
@@ -124,7 +125,7 @@ end
 
 local NAMES = {
     distance = { "range", "distance bar is " }, shot = { "shot", "shot bar is " }, mana = { "mana", "mana bar is " },
-    aggro = { "aggro", "aggro bar is " }, pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
+    aggro = { "aggro", "aggro bar is " }, enemy = { "enemy", "aggro sign over the enemy is " }, pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
 }
 
 local function command(input)
@@ -133,10 +134,12 @@ local function command(input)
         say("not during a fight.")
     elseif word == "move" then
         setUnlocked(not unlocked)
-        say(unlocked and "drag the boxes where you want them, then type /packleader move again." or "locked.")
+        say(unlocked and "drag any item to move all of them. Right-click an item to move it "
+            .. "on its own, and again to put it back. Type /packleader move when you are done." or "locked.")
     elseif word == "reset" then
         PL.db.positions = {}
-        for _, f in ipairs(Bars.list) do Bars.place(f) end
+        Bars.placeAll()
+        if unlocked then Bars.setUnlocked(true) end
         say("everything is back in its first place.")
     elseif word == "ammo" then
         local limit = value:match("^%d+$") and tonumber(value)
@@ -148,7 +151,7 @@ local function command(input)
         if unlocked then Bars.setUnlocked(true) end
         say(label .. (PL.db.off[key] and "off." or "on."))
     else
-        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, aggro, pet, warnings.")
+        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, aggro, enemy, pet, warnings.")
     end
 end
 

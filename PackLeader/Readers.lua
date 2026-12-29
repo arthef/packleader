@@ -181,3 +181,8 @@ function Read.petFood()
 end
 
 function Read.itemIcon(item) return call(C_Item.GetItemIconByID, item) end
+
+-- The name plate over the target, or nil when there is none on the screen.
+function Read.targetPlate()
+    return C_NamePlate and call(C_NamePlate.GetNamePlateForUnit, "target") or nil
+end

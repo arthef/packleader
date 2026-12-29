@@ -4,23 +4,21 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text. sawFood(): the feed button showed an amount.
-local TEST_VERSION = "0.3.1"
-local saw, sawFood
+local TEST_VERSION = "0.4.0"
+local saw, sawAnywhere, sawFood
 local TASKS = {
-    { "Aggro bar: green while your pet holds the target",
-        function() return saw("aggro", "Your pet has it") end },
-    { "Aggro bar: red ON YOU when the target attacks you",
-        function() return saw("aggro", "ON YOU") end },
+    { "New look: the bars and the pet panel fit the game's own interface",
+        function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
+    { "/packleader move: drag any item and all of them move together",
+        function() return type(PackLeaderDB) == "table" and PackLeaderDB.positions and PackLeaderDB.positions.group ~= nil end },
+    { "While moving: right-click an item, then drag it on its own",
+        function() return sawAnywhere("(on its own)") end },
+    { "With enemy name plates on (V), a sign over the enemy says PET or ON YOU",
+        function() return saw("enemy", "PET") and saw("enemy", "ON YOU") end },
     { "In a group: the aggro bar says when someone else has the target",
         function() return saw("aggro", "Someone else has it") end },
-    { "Pet panel: level, XP, and mood match your pet window",
-        function() return saw("pet", "Level ") end },
-    { "Without food for your pet, the feed button says No food",
-        function() return saw("feed", "No food") end },
-    { "With food in your bags, the button shows it; click it and your pet eats",
+    { "Feed button: click it with food in your bags and your pet eats",
         function() return sawFood() and saw("cast", "Feed Pet") end },
-    { "/packleader move: drag the pet panel, then type it again",
-        function() return type(PackLeaderDB) == "table" and PackLeaderDB.positions and PackLeaderDB.positions.pet ~= nil end },
     { "For the next version: cast Beast Training once, with your pet out",
         function() return saw("trainer", "pet") end },
 }
@@ -214,7 +212,7 @@ end
 
 -- The bars and warnings that PackLeader shows right now, by name.
 local function readPackLeader()
-    for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "pet", "feed" }) do
+    for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "enemy", "pet", "feed" }) do
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and f.text and f.text:GetText() or ""
         texts[key] = texts[key] or {}
@@ -225,6 +223,13 @@ end
 function saw(key, part)
     for text in pairs(texts[key] or {}) do
         if text:find(part, 1, true) then return true end
+    end
+    return false
+end
+
+function sawAnywhere(part)
+    for key in pairs(texts) do
+        if saw(key, part) then return true end
     end
     return false
 end
@@ -248,7 +253,8 @@ local function updateWindow()
         or "|cffff4040This list is for " .. TEST_VERSION .. ", but PackLeader is " .. installed .. ".|r")
 end
 
--- A click changes a line: to do or done -> problem -> to do.
+-- A click changes a line: to do or done -> problem -> to do. A line that only the
+-- eye can judge needs no click when all is good.
 local function clicked(i)
     checklist.status[i] = checklist.status[i] ~= "problem" and "problem" or nil
     if not checklist.status[i] then texts = {} end
@@ -340,7 +346,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.4.1", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.5.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

@@ -4,40 +4,60 @@ local _, PL = ...
 
 local Bars = PL.Bars
 local FEED_PET = 6991
-local WIDTH, HEIGHT = 200, 34
+local WIDTH, HEIGHT, BUTTON = Bars.WIDTH, 44, 34
+local BAR_WIDTH = WIDTH - BUTTON - 18
 local MOODS = {
-    { "Unhappy", "ffd93326", Bars.COLORS.red },
-    { "Content", "fff2a61a", Bars.COLORS.amber },
-    { "Happy", "ff40bf4d", Bars.COLORS.green },
+    { "Unhappy", "ffff4d40", "UI-PetMad" },
+    { "Content", "fff2a61a", "UI-PetNeutral" },
+    { "Happy", "ff40d94d", "UI-PetHappiness" },
 }
 
 function Bars.createPet()
-    local f = Bars.new("pet", "Pet", 0, -222, WIDTH, HEIGHT)
+    local f = Bars.new("pet", "Pet", 0, -43, WIDTH, HEIGHT)
+    -- The box looks like the game's own tooltips.
+    local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    box:SetAllPoints()
+    box:SetFrameLevel(f:GetFrameLevel())
+    box:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    box:SetBackdropColor(0.05, 0.05, 0.09, 0.9)
+    box:SetBackdropBorderColor(0.6, 0.6, 0.6)
+    f.mood = f.top:CreateTexture(nil, "ARTWORK")
+    f.mood:SetSize(16, 16)
+    f.mood:SetPoint("TOPLEFT", 7, -6)
     f.text:ClearAllPoints()
-    f.text:SetPoint("TOPLEFT", 4, -5)
-    f.fill = CreateFrame("StatusBar", nil, f)
-    f.fill:SetStatusBarTexture(Bars.WHITE)
+    f.text:SetPoint("LEFT", f.mood, "RIGHT", 5, 0)
+
+    local xp = CreateFrame("Frame", nil, f)
+    xp:SetSize(BAR_WIDTH, 10)
+    xp:SetPoint("BOTTOMLEFT", 8, 8)
+    f.fill = CreateFrame("StatusBar", nil, xp)
+    f.fill:SetAllPoints()
+    f.fill:SetStatusBarTexture(Bars.GLOSS)
     f.fill:SetMinMaxValues(0, 1)
-    f.fill:SetPoint("BOTTOMLEFT", 3, 3)
-    f.fill:SetSize(WIDTH - HEIGHT - 6, 12)
+    Bars.dressBar(xp, f.top)
     f.xp = f.top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.xp:SetPoint("CENTER", f.fill, "CENTER")
 
     local b = CreateFrame("Button", "PackLeader_feed", f, "SecureActionButtonTemplate")
-    b:SetSize(HEIGHT - 4, HEIGHT - 4)
-    b:SetPoint("RIGHT", -2, 0)
+    b:SetSize(BUTTON, BUTTON)
+    b:SetPoint("RIGHT", -5, 0)
     b:RegisterForClicks("LeftButtonUp")
     -- Without this, the game's "cast on key down" setting makes it ignore the click.
     b:SetAttribute("useOnKeyDown", false)
     b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
-    b.mood = Bars.texture(b, "BACKGROUND", Bars.COLORS.gray)
-    b.mood:SetAllPoints()
     b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetPoint("TOPLEFT", 2, -2)
-    b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.text:SetPoint("BOTTOM", 0, 3)
+    b.icon:SetAllPoints()
+    -- The frame around the game's own action buttons.
+    b.ring = b:CreateTexture(nil, "OVERLAY")
+    b.ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+    b.ring:SetPoint("TOPLEFT", -BUTTON * 0.39, BUTTON * 0.39)
+    b.ring:SetPoint("BOTTOMRIGHT", BUTTON * 0.41, -BUTTON * 0.41)
+    b.text = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    b.text:SetPoint("BOTTOMRIGHT", -2, 2)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.food then
@@ -61,15 +81,15 @@ function Bars.setFood(food, count, icon)
     b:SetAttribute("target-bag", food and food.bag or nil)
     b:SetAttribute("target-slot", food and food.slot or nil)
     b.icon:SetTexture(icon or "Interface\\Icons\\Ability_Hunter_BeastTraining")
-    b.text:SetText(food and tostring(count) or "No food")
+    b.text:SetText(food and tostring(count) or "None")
 end
 
 function Bars.showPet(pet, fighting)
     local f = Bars.pet
     local mood = MOODS[pet.happiness]
     f.feed.icon:SetDesaturated(fighting or not f.feed.food)
-    local color = mood and mood[3] or Bars.COLORS.gray
-    f.feed.mood:SetVertexColor(color[1], color[2], color[3], 1)
+    f.mood:SetShown(mood ~= nil)
+    if mood then f.mood:SetAtlas(mood[3]) end
     if pet.gone then
         f.text:SetText("No pet")
         f.fill:SetValue(0)

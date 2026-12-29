@@ -52,7 +52,9 @@ function clickFeeds(keyDownSetting)
   return b.clicks == registered and b.attr.type == "spell" and b.attr["target-slot"] ~= nil
 end
 function warn() step(0.25) return shown("warnings") and words("warnings") or "" end
-UIParent, SlashCmdList = {}, {}
+UIParent, SlashCmdList = {GetCenter=function() return 500, 400 end}, {}
+plate = nil
+C_NamePlate={GetNamePlateForUnit=function() return plate end}
 function print(t) said[#said+1]=t end
 PROTECTED={Show=1,Hide=1,SetShown=1,SetPoint=1,ClearAllPoints=1,SetSize=1,EnableMouse=1,SetAttribute=1,StartMoving=1}
 local function object(name)
@@ -68,6 +70,7 @@ local function object(name)
     elseif k=="IsShown" then return self.shown
     elseif k=="SetVertexColor" or k=="SetStatusBarColor" then self.color=a..","..b
     elseif k=="SetText" then self.words=a elseif k=="SetValue" then self.value=a
+    elseif k=="StartMoving" then self.moved=true elseif k=="GetCenter" then return 510, 380
     elseif k=="GetPoint" then return "TOP", nil, "TOP", 11, -22
     elseif k=="SetPoint" then self.point={a,b,c,d,e}
     elseif k=="SetScript" then self["on"..a]=b
@@ -168,8 +171,17 @@ def test_commands_and_settings():
     lua.execute("step(0.3)")
     cmd("move")
     assert all(lua.eval(f'shown("{k}")') for k in ("range", "shot", "mana", "warnings", "aggro", "pet"))
-    lua.execute("named.PackLeader_shot:onOnDragStop()")
-    assert list(lua.eval("PackLeaderDB.positions.shot").values()) == ["TOP", "TOP", 11, -22]
+    lua.execute("local f=named.PackLeader_shot; f:onOnDragStart(); f:onOnDragStop()")
+    assert lua.eval("named.PackLeader_group.moved") and lua.eval("PackLeaderDB.positions.shot") is None
+    assert list(lua.eval("PackLeaderDB.positions.group").values()) == ["TOP", "TOP", 11, -22]
+    # right-click splits an item off where it is, and again puts it back
+    lua.execute('named.PackLeader_shot:onOnMouseUp("RightButton")')
+    assert list(lua.eval("PackLeaderDB.positions.shot").values()) == ["CENTER", "CENTER", 10, -20]
+    assert lua.eval('words("shot")') == "Auto shot (on its own)"
+    lua.execute("local f=named.PackLeader_shot; f:onOnDragStart(); f:onOnDragStop()")
+    assert lua.eval("named.PackLeader_shot.moved") and lua.eval("PackLeaderDB.positions.shot[3]") == 11
+    lua.execute('named.PackLeader_shot:onOnMouseUp("RightButton"); named.PackLeader_mana:onOnMouseUp("LeftButton")')
+    assert list(lua.eval("PackLeaderDB.positions").keys()) == ["group"] and lua.eval('words("shot")') == "Auto shot"
     cmd("mana")
     assert not lua.eval('shown("mana")')
     cmd("move")
@@ -262,6 +274,24 @@ def test_aggro():
     assert look(3, 0) is False
 
 
+def test_sign_over_the_enemy():
+    lua = client("threat={player=0, pet=3}")
+    lua.execute("step(0.1)")
+    assert not lua.eval('shown("enemy")')  # name plates are off
+    lua.execute("plate={}; step(0.1)")
+    assert lua.eval('shown("enemy")') and lua.eval('words("enemy")') == "PET"
+    lua.execute("threat={player=3, pet=0}; step(0.1)")
+    assert lua.eval('words("enemy")') == "ON YOU"
+    lua.execute("threat={}; step(0.1)")
+    assert not lua.eval('shown("enemy")')
+    lua.execute("threat={player=3}; plate=SECRET; step(0.1)")
+    assert not lua.eval('shown("enemy")')
+    lua.execute("plate={}")
+    lua.eval("SlashCmdList.PACKLEADER")("enemy")
+    lua.execute("step(0.1)")
+    assert not lua.eval('shown("enemy")') and lua.eval('shown("aggro")')
+
+
 def test_food_choice():
     lua = client()
     run = lua.eval("""function(pet, foods) local t = {}
@@ -289,7 +319,7 @@ def test_pet_panel():
     lua.execute("named.PackLeader_feed:onOnEnter()")
     assert lua.eval("tip") == "0:3"
     lua.execute("bags={}; level=30; happiness=1; step(1)")
-    assert lua.eval('words("feed")') == "No food" and feed("type") is None and feed("target-slot") is None
+    assert lua.eval('words("feed")') == "None" and feed("type") is None and feed("target-slot") is None
     assert lua.eval("named.PackLeader_pet.xp.words") == "Your level" and "Unhappy" in lua.eval('words("pet")')
     lua.execute("named.PackLeader_feed:onOnEnter()")
     assert "No food" in lua.eval("tip")

@@ -17,10 +17,11 @@ Status: in development. The three bars and the warnings are built and checked in
 3. Growl warning: when active inside a dungeon, and when inactive after leaving one
 4. Aspect warnings: Cheetah or Pack active in combat, or Hawk not active in combat
 5. Low ammo warning
-6. Aggro indicator on the target
+6. Aggro indicator for the target, as a bar and as a sign over the enemy
 7. Pet level, XP bar, hunger, and a feed button
 8. Small movable window with suggestions, such as new abilities the pet can learn
 9. Bar for the 5-second mana rule, showing when mana starts to regenerate
+10. Looks like the game's own interface. All items move together, and single ones can be split off
 
 ## Latest release highlights
 

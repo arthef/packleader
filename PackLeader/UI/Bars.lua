@@ -1,25 +1,83 @@
--- The bars and the warning text. Each one is a movable box.
+-- The bars and the warning text, drawn with the game's own casting bar art.
+-- Every item hangs on one group frame, so all of them move together. An item with
+-- its own saved position is split off and moves alone.
 local _, PL = ...
 
 local Bars = { list = {} }
 PL.Bars = Bars
 
-local WHITE = "Interface\\Buttons\\WHITE8X8"
+local GLOSS = "Interface\\TargetingFrame\\UI-StatusBar"
+local WIDTH, HEIGHT = 240, 14
+local GROUP_Y = -175 -- the group's first place, below the middle of the screen
 local COLORS = {
     green = { 0.25, 0.75, 0.30 }, red = { 0.85, 0.20, 0.15 }, amber = { 0.95, 0.65, 0.10 },
     blue = { 0.15, 0.35, 0.90 }, brightBlue = { 0.35, 0.65, 1.00 }, brown = { 0.55, 0.33, 0.13 },
     gray = { 0.45, 0.45, 0.45 },
 }
 
-Bars.WHITE, Bars.COLORS = WHITE, COLORS
+Bars.GLOSS, Bars.COLORS, Bars.WIDTH = GLOSS, COLORS, WIDTH
 
 local function texture(parent, layer, color, alpha)
     local t = parent:CreateTexture(nil, layer)
-    t:SetTexture(WHITE)
+    t:SetTexture(GLOSS)
     if color then t:SetVertexColor(color[1], color[2], color[3], alpha or 1) end
     return t
 end
 Bars.texture = texture
+
+-- The metal frame and dark background of the game's casting bar.
+local function dress(f, top)
+    f.back = f:CreateTexture(nil, "BACKGROUND")
+    f.back:SetAtlas("ui-castingbar-background")
+    f.back:SetPoint("TOPLEFT", -1, 1)
+    f.back:SetPoint("BOTTOMRIGHT", 1, -1)
+    f.border = (top or f.top):CreateTexture(nil, "ARTWORK")
+    f.border:SetAtlas("ui-castingbar-frame")
+    f.border:SetPoint("TOPLEFT", f, "TOPLEFT", -2, 2)
+    f.border:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 2, -2)
+end
+Bars.dressBar = dress
+
+-- Text and frame art sit on their own frame so that they stay above the bar.
+local function addTop(f)
+    f.top = CreateFrame("Frame", nil, f)
+    f.top:SetAllPoints()
+    f.top:SetFrameLevel(f:GetFrameLevel() + 5)
+    f.text = f.top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.text:SetPoint("CENTER")
+end
+
+local function savePosition(f)
+    local point, _, relative, x, y = f:GetPoint(1)
+    PL.db.positions[f.key] = { point, relative, x, y }
+end
+
+local moving -- the item or the group that follows the mouse now
+
+local function stopMoving()
+    if not moving then return end
+    moving:StopMovingOrSizing()
+    savePosition(moving)
+    moving = nil
+end
+
+local function showLabel(f)
+    f.text:SetText(f.label .. (PL.db.positions[f.key] and " (on its own)" or ""))
+end
+
+-- Splits an item off where it is now, or puts it back in its place in the group.
+local function toggleSplit(f)
+    stopMoving()
+    if PL.db.positions[f.key] then
+        PL.db.positions[f.key] = nil
+    else
+        local x, y = f:GetCenter()
+        local middleX, middleY = UIParent:GetCenter()
+        PL.db.positions[f.key] = { "CENTER", "CENTER", x - middleX, y - middleY }
+    end
+    Bars.place(f)
+    showLabel(f)
+end
 
 local function create(key, label, x, y, width, height)
     local f = CreateFrame("Frame", "PackLeader_" .. key, UIParent)
@@ -28,22 +86,15 @@ local function create(key, label, x, y, width, height)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, relative, px, py = self:GetPoint(1)
-        PL.db.positions[key] = { point, relative, px, py }
+    f:SetScript("OnDragStart", function()
+        moving = PL.db.positions[key] and f or Bars.group
+        moving:StartMoving()
     end)
-    local border = texture(f, "BACKGROUND", { 0, 0, 0 }, 0.8)
-    border:SetPoint("TOPLEFT", -1, 1)
-    border:SetPoint("BOTTOMRIGHT", 1, -1)
-    f.border = border
-    -- Text sits on its own frame so that it stays above the bar.
-    f.top = CreateFrame("Frame", nil, f)
-    f.top:SetAllPoints()
-    f.top:SetFrameLevel(f:GetFrameLevel() + 5)
-    f.text = f.top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.text:SetPoint("CENTER")
+    f:SetScript("OnDragStop", stopMoving)
+    f:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then toggleSplit(f) end
+    end)
+    addTop(f)
     f:Hide()
     Bars.list[#Bars.list + 1] = f
     Bars[key] = f
@@ -55,7 +106,7 @@ Bars.new = create
 local function addFill(f)
     f.fill = CreateFrame("StatusBar", nil, f)
     f.fill:SetAllPoints()
-    f.fill:SetStatusBarTexture(WHITE)
+    f.fill:SetStatusBarTexture(GLOSS)
     f.fill:SetMinMaxValues(0, 1)
 end
 
@@ -70,43 +121,76 @@ function Bars.place(f)
     f:ClearAllPoints()
     if p then
         f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    elseif f == Bars.group then
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, GROUP_Y)
     else
-        f:SetPoint("CENTER", UIParent, "CENTER", f.defaultX, f.defaultY)
+        f:SetPoint("CENTER", Bars.group, "CENTER", f.defaultX, f.defaultY)
     end
 end
 
+function Bars.placeAll()
+    Bars.place(Bars.group)
+    for _, f in ipairs(Bars.list) do Bars.place(f) end
+end
+
 function Bars.create()
-    local r = create("range", "Distance", 0, -150, 240, 16)
+    local g = CreateFrame("Frame", "PackLeader_group", UIParent)
+    g.key = "group"
+    g:SetSize(WIDTH, 120)
+    g:SetMovable(true)
+    g:SetClampedToScreen(true)
+    Bars.group = g
+
+    local a = create("aggro", "Aggro", 0, 45, WIDTH, HEIGHT)
+    a.tint = texture(a, "BORDER", COLORS.gray, 0.45)
+    a.tint:SetAllPoints()
+    dress(a)
+
+    local r = create("range", "Distance", 0, 27, WIDTH, HEIGHT)
+    dress(r)
     local R = PL.Range
-    local unit = 240 / R.SCALE
+    local unit = WIDTH / R.SCALE
     r.unit = unit
     -- The whole bar takes the color of the zone; the band shows where the target is.
     r.tint = texture(r, "BORDER", COLORS.gray, 0.45)
     r.tint:SetAllPoints()
     r.band = texture(r, "ARTWORK")
-    r.band:SetHeight(16)
+    r.band:SetHeight(HEIGHT)
     -- Thin lines mark both ends of the dead zone.
     for _, yards in ipairs({ R.MELEE, R.MIN_SHOT }) do
         local line = texture(r, "OVERLAY", { 1, 1, 1 }, 0.8)
         line:SetPoint("TOP", r, "TOPLEFT", yards * unit, 0)
-        line:SetSize(1, 16)
+        line:SetSize(1, HEIGHT)
     end
 
-    local s = create("shot", "Auto shot", 0, -172, 240, 12)
+    local s = create("shot", "Auto shot", 0, 9, WIDTH, HEIGHT)
     addFill(s)
+    dress(s)
     s.mark = texture(s.top, "OVERLAY", { 1, 1, 1 })
-    s.mark:SetSize(2, 16)
+    s.mark:SetSize(2, HEIGHT + 4)
 
-    addFill(create("mana", "5-second rule", 0, -190, 240, 8))
-    local a = create("aggro", "Aggro", 0, -130, 240, 14)
-    a.tint = texture(a, "BORDER", COLORS.gray, 0.45)
-    a.tint:SetAllPoints()
+    local m = create("mana", "5-second rule", 0, -9, WIDTH, HEIGHT)
+    addFill(m)
+    dress(m)
+
     -- Warnings are plain large text; the box shows only while moving it.
-    local w = create("warnings", "Warnings", 0, 160, 340, 60)
+    local w = create("warnings", "Warnings", 0, 335, 340, 60)
+    dress(w)
     w.text:SetFontObject("GameFontNormalLarge")
     w.text:SetTextColor(1, 0.3, 0.2)
     w.border:Hide()
-    for _, f in ipairs(Bars.list) do Bars.place(f) end
+    w.back:Hide()
+
+    -- The aggro sign over the enemy. It follows the enemy's name plate.
+    local e = CreateFrame("Frame", "PackLeader_enemy", UIParent)
+    e:SetSize(84, 12)
+    addTop(e)
+    e.tint = texture(e, "BORDER", COLORS.gray)
+    e.tint:SetAllPoints()
+    dress(e)
+    e:Hide()
+    Bars.enemy = e
+    Bars.placeAll()
 end
 
 function Bars.showWarnings(list) Bars.warnings.text:SetText(table.concat(list, "\n")) end
@@ -138,8 +222,10 @@ function Bars.showRange(zone)
 end
 
 local HOLDERS = {
-    you = { "ON YOU", COLORS.red, 1 }, close = { "Careful: you are about to pull", COLORS.amber, 0.8 },
-    pet = { "Your pet has it", COLORS.green, 0.45 }, other = { "Someone else has it", COLORS.blue, 0.6 },
+    you = { "ON YOU", COLORS.red, 1, "ON YOU" },
+    close = { "Careful: you are about to pull", COLORS.amber, 0.8, "CAREFUL" },
+    pet = { "Your pet has it", COLORS.green, 0.6, "PET" },
+    other = { "Someone else has it", COLORS.blue, 0.7, "OTHER" },
     unknown = { "?", COLORS.gray, 0.45 },
 }
 
@@ -149,12 +235,27 @@ function Bars.showAggro(holder)
     Bars.aggro.text:SetText(look[1])
 end
 
+-- plate: the enemy's name plate. Without one, or without a fight, the sign is hidden.
+function Bars.showEnemy(holder, plate)
+    local e, look = Bars.enemy, HOLDERS[holder]
+    if not plate or not look or not look[4] then return e:Hide() end
+    if e.plate ~= plate then
+        e:ClearAllPoints()
+        e.plate = plate
+        -- The game may refuse to attach to some name plates.
+        e.attached = pcall(e.SetPoint, e, "BOTTOM", plate, "TOP", 0, 4)
+    end
+    e.tint:SetVertexColor(look[2][1], look[2][2], look[2][3], 1)
+    e.text:SetText(look[4])
+    e:SetShown(e.attached)
+end
+
 local SHOT_COLORS = { move = COLORS.green, stand = COLORS.red, late = COLORS.amber }
 
 function Bars.showShot(state)
     local f = Bars.shot
     f.mark:ClearAllPoints()
-    f.mark:SetPoint("CENTER", f, "LEFT", state.mark * 240, 0)
+    f.mark:SetPoint("CENTER", f, "LEFT", state.mark * WIDTH, 0)
     f.mark:Show()
     fill(f, state.progress, SHOT_COLORS[state.phase], state.remaining > 0 and ("%.1f"):format(state.remaining) or "")
 end
@@ -179,11 +280,13 @@ function Bars.showIdle(key)
 end
 
 function Bars.setUnlocked(unlocked)
+    stopMoving()
     Bars.warnings.border:SetShown(unlocked)
+    Bars.warnings.back:SetShown(unlocked)
     for _, f in ipairs(Bars.list) do
         f:EnableMouse(unlocked)
         if unlocked then
-            f.text:SetText(f.label)
+            showLabel(f)
             f:SetShown(not PL.db.off[f.key])
         end
     end
