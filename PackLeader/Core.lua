@@ -152,13 +152,18 @@ local function dismiss()
     say("closed. Suggestions come back when there is something new.")
 end
 
+local manaRunsOn = false
+
 local function update(_, elapsed)
     if unlocked then return end
     local now = GetTime()
     -- Only during a fight, unless the player wants them always. The distance bar needs an enemy target instead, so it helps before the first shot.
     local active = PL.db.alwaysShow or Read.inCombat() ~= false
     display("shot", active and shot:state(now) or nil, Bars.showShot)
-    display("mana", active and mana:state(now) or nil, Bars.showMana)
+    -- The 5 seconds of the last cast in a fight run on after it, and so does their bar.
+    local rule = mana:state(now)
+    manaRunsOn = active or manaRunsOn and rule ~= nil and rule.phase == "wait"
+    display("mana", manaRunsOn and rule or nil, Bars.showMana)
     sinceRange = sinceRange + elapsed
     if sinceRange >= RANGE_INTERVAL then
         sinceRange = 0

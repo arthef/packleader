@@ -244,7 +244,14 @@ def test_bars_only_during_a_fight():
     assert shown() == ["range"]
     lua.execute("combat=true; step(0.1)")
     assert shown() == ["range", "shot", "mana"]
+    # the 5-second bar runs on after the fight, until the 5 seconds are up
     lua.execute("combat=false; step(0.1)")
+    assert shown() == ["range", "mana"] and lua.eval('words("mana")') == "4.3"
+    lua.execute("step(4)")
+    assert shown() == ["range", "mana"]
+    lua.execute("step(0.5)")
+    assert shown() == ["range"]
+    lua.execute(cast)  # a cast without a fight shows nothing
     assert shown() == ["range"]
 
 

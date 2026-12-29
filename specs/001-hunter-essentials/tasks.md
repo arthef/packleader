@@ -52,7 +52,8 @@
 
 - [x] T025 Show the bars only during a fight (owner, 2026-12-29); the distance bar shows with an enemy target
 - [x] T040 Setting to show the bars always or only during a fight (owner, 2026-12-29)
-- [ ] T037 In-game check of T025 and T040
+- [x] T041 Fix: the 5-second bar stays after a fight until the 5 seconds are up (owner, Nunc Age, 2026-12-29)
+- [ ] T037 In-game check of T025, T040, and T041
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)
 - [ ] T022 60-minute session check (SC-005)
