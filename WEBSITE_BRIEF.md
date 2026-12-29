@@ -8,7 +8,7 @@ Status: in development. The three bars and the warnings are built and checked in
 - **Requirements:** World of Warcraft Forever, client interface 16001 (1.60.1). Checked in the game.
 - **Pricing:** Free (required by the game's add-on policy)
 - **Links:** Repository https://github.com/arthef/packleader (public, MIT license). Download: https://github.com/arthef/packleader/releases
-- **Screenshots and assets:** None yet
+- **Screenshots and assets:** `docs/images/`: distance bar, pet panel, suggestions window. Still to come: a fight with all bars, and the settings page.
 
 ## Features
 

@@ -12,6 +12,12 @@ Every hunter essential, no bloat. A small add-on for hunters in World of Warcraf
 
 It does nothing on other classes.
 
+| | |
+| --- | --- |
+| Distance bar in the dead zone | <img src="docs/images/distance-bar.png" width="300" alt="Distance bar, red, with the text DEAD ZONE"> |
+| Pet panel with the feed button | <img src="docs/images/pet-panel.png" width="300" alt="Pet panel: level 27, happy, 69% experience, and food to feed"> |
+| Suggestions | <img src="docs/images/suggestions.png" width="300" alt="Suggestions window with beasts to tame and new trainer spells"> |
+
 ## Install
 
 1. Download the `PackLeader` zip file from the [releases page](https://github.com/arthef/packleader/releases).
