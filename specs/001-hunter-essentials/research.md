@@ -34,7 +34,7 @@ Main source: [forever-addon-kit](https://github.com/Thunderz96/forever-addon-kit
 | Ammo | Count is readable everywhere. It reads 1 or 0 for a moment after a loading screen. | Ignore the first seconds after loading. |
 | Aggro | Threat state of player and pet is readable in combat. The target's target is hidden in dungeon combat. | Use threat state only. |
 | Pet | Level, experience, happiness, loyalty, and training points are readable. | Pet panel as planned. |
-| Pet food | No item in the bags counted as food. | Test with food in phase 5. |
+| Pet food | `CanPetEatItem` finds the right food, and the button shows it with the amount (owner, 2026-12-29). | Used for the feed button. |
 | Mana | The amount is hidden, even out of combat. Casts and their mana costs are readable. The game announces mana changes about every 2 seconds, also during the 5 seconds, and they stop some time after the last cast, probably when mana is full. | Count 5 seconds from the hunter's own casts. Hide the bar when changes stop. |
-| Feeding | The client's own interface code casts Feed Pet (6991) and then uses the bag slot set on the secure button (`target-bag`, `target-slot`). Source: the `forever` branch of [wow-ui-source](https://github.com/Gethe/wow-ui-source), build 71619. | Set the slot out of combat. Not yet tried in the game (T018). |
+| Feeding | The client's own interface code casts Feed Pet (6991) and then uses the bag slot set on the secure button (`target-bag`, `target-slot`). Source: the `forever` branch of [wow-ui-source](https://github.com/Gethe/wow-ui-source), build 71619. | Set the slot out of combat. In 0.3.0 the click did nothing: with "cast on key down" on, the game ignores a mouse release on an add-on's button, so 0.3.1 sets `useOnKeyDown` to false. To be confirmed in the game (T018). |
 | Settings | Saved variables load again after a restart of the interface. | Normal saved settings. |

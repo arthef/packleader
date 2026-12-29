@@ -4,7 +4,7 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text. sawFood(): the feed button showed an amount.
-local TEST_VERSION = "0.3.0"
+local TEST_VERSION = "0.3.1"
 local saw, sawFood
 local TASKS = {
     { "Aggro bar: green while your pet holds the target",

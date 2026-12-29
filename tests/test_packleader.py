@@ -42,6 +42,15 @@ C_Item={GetItemInfo=function(id) return "food","link",1,levels[id] end, GetItemI
 C_Container={GetContainerNumSlots=function(b) return b==0 and 4 or 0 end, GetContainerItemID=function(_, s) return bags[s] and bags[s][1] end,
   GetContainerItemInfo=function(_, s) return {stackCount=bags[s][2]} end}
 GameTooltip={SetOwner=function() end, SetBagItem=function(_, b, s) tip=b..":"..s end, SetText=function(_, t) tip=t end, Show=function() end, Hide=function() end}
+-- The game's own rule for a mouse click on an add-on's secure button (SecureTemplates.lua,
+-- build 71619): one registered event, and either the press or the release counts.
+function clickFeeds(keyDownSetting)
+  local b = named.PackLeader_feed
+  local onDown = b.attr.useOnKeyDown
+  if onDown == nil then onDown = keyDownSetting end
+  local registered = onDown and "LeftButtonDown" or "LeftButtonUp"
+  return b.clicks == registered and b.attr.type == "spell" and b.attr["target-slot"] ~= nil
+end
 function warn() step(0.25) return shown("warnings") and words("warnings") or "" end
 UIParent, SlashCmdList = {}, {}
 function print(t) said[#said+1]=t end
@@ -51,6 +60,7 @@ local function object(name)
   return setmetatable(o, {__index=function(_, k) if k:match("^%l") then return nil end return function(self, a, b, c, d, e)
     if combat and (name=="PackLeader_pet" or name=="PackLeader_feed") and PROTECTED[k] then error("blocked in combat: "..k) end
     if k=="SetAttribute" then self.attr=self.attr or {}; self.attr[a]=b end
+    if k=="RegisterForClicks" then self.clicks=a end
     if k=="CreateTexture" or k=="CreateFontString" then return object() end
     if k=="GetFrameLevel" then return 1 end
     if k=="Show" then self.shown=true elseif k=="Hide" then self.shown=false
@@ -274,6 +284,7 @@ def test_pet_panel():
     assert lua.eval("named.PackLeader_pet.xp.words") == "XP 45%"
     feed = lua.eval("function(k) return named.PackLeader_feed.attr[k] end")
     assert (feed("type"), feed("spell"), feed("target-bag"), feed("target-slot")) == ("spell", 6991, 0, 3)
+    assert lua.eval("clickFeeds(true)") and lua.eval("clickFeeds(false)")
     assert lua.eval('words("feed")') == "12"
     lua.execute("named.PackLeader_feed:onOnEnter()")
     assert lua.eval("tip") == "0:3"
