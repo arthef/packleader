@@ -21,6 +21,8 @@ local TASKS = {
         function() return sawFood() and saw("cast", "Feed Pet") end },
     { "/packleader move: drag the pet panel, then type it again",
         function() return type(PackLeaderDB) == "table" and PackLeaderDB.positions and PackLeaderDB.positions.pet ~= nil end },
+    { "For the next version: cast Beast Training once, with your pet out",
+        function() return saw("trainer", "pet") end },
 }
 
 local AUTO_SHOT, FEED_PET = 75, 6991
@@ -282,7 +284,38 @@ local function createWindow()
     note:SetPoint("BOTTOM", 0, 8)
 end
 
+-- What the Beast Training window (or a trainer) lists, and which spells the pet has.
+-- Read once per window and again when the list or the training points change.
+local lastTrainer
+local function readTrainer()
+    if not (ClassTrainerFrame and ClassTrainerFrame:IsShown()) then lastTrainer = nil return end
+    local kind = try(ns(C_Trainer, "GetTrainerType"))
+    local ok, count = pcall(GetNumTrainerServices)
+    if not ok or isSecret(count) or not count or count == 0 then return end
+    local key = kind .. "/" .. count .. "/" .. try(ns(C_PetInfo, "GetPetTrainingPoints"))
+    if key == lastTrainer then return end
+    lastTrainer = key
+    local list = { key = key, services = {}, petSpells = {}, filters = {} }
+    for _, filter in ipairs({ "available", "unavailable", "used" }) do
+        list.filters[filter] = try(GetTrainerServiceTypeFilter, filter)
+    end
+    for i = 1, count do
+        list.services[i] = try(GetTrainerServiceInfo, i) .. " | cost " .. try(GetTrainerServiceCost, i)
+            .. " | needs " .. try(GetTrainerServiceAbilityReq, i, 1)
+    end
+    local okPet, spells = pcall(ns(C_SpellBook, "HasPetSpells") or error)
+    if okPet and not isSecret(spells) then
+        for i = 1, spells or 0 do
+            list.petSpells[i] = try(C_SpellBook.GetSpellBookItemName, i, Enum.SpellBookSpellBank.Pet)
+        end
+    end
+    db.trainers = db.trainers or {}
+    db.trainers[kind] = list
+    if Enum.TrainerType and kind == tostring(Enum.TrainerType.Pet) then texts.trainer = { pet = true } end
+end
+
 local function sample()
+    readTrainer()
     readTarget()
     readAspects()
     readPet()
@@ -307,7 +340,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.4.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.4.1", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

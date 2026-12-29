@@ -130,6 +130,24 @@ def test_checklist():
     assert status(1) is None
 
 
+def test_beast_training_window():
+    lua = start("""ClassTrainerFrame={IsShown=function() return true end}; Enum={TrainerType={Pet=3},SpellBookSpellBank={Pet=1}}
+      C_Trainer={GetTrainerType=function() return 3 end}; C_PetInfo.GetPetTrainingPoints=function() return 100, points or 40 end
+      function GetNumTrainerServices() return 2 end
+      function GetTrainerServiceTypeFilter() return true end
+      function GetTrainerServiceInfo(i) return "Bite", "available", 1, 8*i, "Rank "..i end
+      function GetTrainerServiceCost() return 5 end
+      function GetTrainerServiceAbilityReq() end
+      C_SpellBook={HasPetSpells=function() return 1, "PET" end, GetSpellBookItemName=function() return "Growl", "Rank 3" end}""")
+    lua.execute("tick(); points=50; tick()")
+    run = lua.eval("PackLeaderProbeDB.runs[1]")
+    assert run.trainers["3"].key == "3/2/100, 50"
+    assert run.trainers["3"].services[2] == "Bite, available, 1, 16, Rank 2 | cost 5 | needs nil"
+    assert run.trainers["3"].petSpells[1] == "Growl, Rank 3"
+    assert lua.eval("PackLeaderProbeDB.checklist.status[8]") == "done"
+    assert "probe.failure" not in list(run.results.keys())
+
+
 def test_checklist_is_kept_for_the_same_version():
     lua = start('PackLeaderProbeDB={runs={},checklist={version="0.3.1",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
