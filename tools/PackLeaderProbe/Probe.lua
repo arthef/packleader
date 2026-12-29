@@ -4,7 +4,7 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.8.2"
+local TEST_VERSION = "0.8.3"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -16,6 +16,8 @@ local TASKS = {
     { "In a fight: the shot and mana bars appear; the shot bar goes away after it",
         function() return false end },
     { "The 5-second bar stays after a fight until the 5 seconds are up",
+        function() return false end },
+    { "Beasts to tame have coordinates, and the beasts are around there",
         function() return false end },
     { "Tame one and learn it: its line turns green and says \"Learned\"",
         function() return saw("suggestions", "Learned ") end },
@@ -337,7 +339,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.8.2", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.8.3", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

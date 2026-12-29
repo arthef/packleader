@@ -473,7 +473,8 @@ def test_beast_list_is_sound():
         levels = [int(rank.split("|")[0]) for rank in ranks]
         assert levels == sorted(set(levels)) and 1 <= levels[0] and levels[-1] <= 60, name
         for beast in (b for rank in ranks for b in rank.split("|")[1:]):
-            who, low, high, zone = beast.split(",")
+            who, low, high, zone, *spot = beast.split(",")
+            assert len(spot) in (0, 2) and all(0 < int(n) < 100 for n in spot), beast
             assert 1 <= int(low) <= int(high) <= 60 and who and zone, beast
     assert len(names) == 23
 
@@ -487,8 +488,8 @@ def test_abilities_from_wild_beasts():
     lua.execute("step(6)")
     lines = text().split("\n")
     assert lines == [
-        "- Tame for Bite (Rank 4): Black Ravager (24-25, Duskwood) or Giant Moss Creeper (24-25, Hillsbrad Foothills)",
-        "- Tame for Claw (Rank 4): Elder Ashenvale Bear (25-26, Ashenvale) or Scorpashi Snapper (30-31, Desolace)"]
+        "- Tame for Bite (Rank 4): Black Ravager (24-25, Duskwood 66, 29) or Giant Moss Creeper (24-25, Hillsbrad Foothills 34, 57)",
+        "- Tame for Claw (Rank 4): Elder Ashenvale Bear (25-26, Ashenvale 65, 60) or Scorpashi Snapper (30-31, Desolace 71, 29)"]
     line = lua.eval("PL.Bars.suggestions.lines[1]")
     assert line.head.words == "Tame for Bite (Rank 4)" and line.detail.words.startswith("Black Ravager (24-25")
     lua.eval("SlashCmdList.PACKLEADER")("move")

@@ -2,7 +2,7 @@
 ## Title: PackLeader
 ## Notes: Every hunter essential, no bloat.
 ## Author: arthef
-## Version: 0.8.2
+## Version: 0.8.3
 ## SavedVariablesPerCharacter: PackLeaderDB
 
 Readers.lua
