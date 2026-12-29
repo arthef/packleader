@@ -5,7 +5,7 @@ Status: in development. The three bars and the warnings are built and checked in
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
 - **Platform:** World of Warcraft Forever, hunter characters
-- **Requirements:** Client interface version to be confirmed in game. Third-party sources report 16001 (1.60.1).
+- **Requirements:** World of Warcraft Forever, client interface 16001 (1.60.1). Checked in the game.
 - **Pricing:** Free (required by the game's add-on policy)
 - **Links:** Repository https://github.com/arthef/packleader (public, MIT license). Download: https://github.com/arthef/packleader/releases
 - **Screenshots and assets:** None yet
