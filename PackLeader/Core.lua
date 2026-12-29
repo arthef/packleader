@@ -69,6 +69,15 @@ end
 
 local trainerOpen, emptyReads, suggested, nextSuggestions = false, 0, {}, 0
 
+-- Beast Training lists only what the hunter can teach, so that holds for every other pet too.
+local function rememberRanks(list)
+    for _, a in ipairs(list) do
+        if PL.Beasts.isAbility(a.name) then
+            PL.db.hunterRanks[a.name .. " " .. PL.Suggestions.rankNumber(a.rank)] = true
+        end
+    end
+end
+
 -- Remembers the list in an open Beast Training or hunter trainer window.
 local function rememberTrainer(pet)
     if not trainerOpen then return end
@@ -81,7 +90,8 @@ local function rememberTrainer(pet)
         PL.db.trainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
     elseif kind == "petTrainer" then
         PL.db.petTrainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
-    elseif pet then
+    elseif pet and (raw[1] or not PL.db.petLists[pet.name]) then
+        rememberRanks(raw)
         PL.db.petLists[pet.name] = PL.Suggestions.remember(raw, pet.level, pet.points)
     end
 end
@@ -167,7 +177,7 @@ local function suggestFor(pet, general)
     if pet then
         s.pet, s.petPoints, s.petKnown, s.petList = pet, pet.points, pet.known, PL.db.petLists[pet.name]
         if Read.isEnglish() then
-            s.missing = PL.Beasts.missing(pet, pet.known, s.petList, s.hunterLevel, PL.db.learned)
+            s.missing = PL.Beasts.missing(pet, pet.known, s.petList, s.hunterLevel, PL.db.learned, PL.db.hunterRanks)
         end
     end
     return PL.Suggestions.list(s, PL.db.dismissed), s.missing or {}
@@ -368,6 +378,10 @@ local function start()
     PL.db.dismissed = PL.db.dismissed or {}
     PL.db.learned = PL.db.learned or {}
     PL.db.pets = PL.db.pets or {}
+    if not PL.db.hunterRanks then -- new in 0.9.1: start with the lists that are known already
+        PL.db.hunterRanks = {}
+        for _, list in pairs(PL.db.petLists) do rememberRanks(list) end
+    end
     PL.db.tameFor = nil -- from 0.8.3 and earlier, which knew only one pet
     Bars.create()
     Bars.createSuggestions(dismiss, pickTab)

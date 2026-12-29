@@ -57,6 +57,8 @@
 - [ ] T043 In-game check of T042
 - [x] T044 A tab in the suggestions for each pet, so a temporary beast does not replace the own pet (owner, Nunc Age, 2026-12-29)
 - [ ] T045 In-game check of T044
+- [x] T046 Fix: what the hunter already knows is green for every pet, not "Tame for" (owner, Nunc Age, 2026-12-29)
+- [ ] T047 In-game check of T046
 - [ ] T037 In-game check of T025, T040, and T041
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)

@@ -446,6 +446,8 @@ def test_suggestions():
     lua.execute('step(6); fire("TRAINER_SHOW")')
     text = lua.eval("""function() step(1); return shown("suggestions") end""")
     text(), text()
+    assert text()  # an empty list never replaces a real one
+    lua.execute('petBook[3]={"Bite",""}')
     assert not text()
 
 
@@ -594,7 +596,7 @@ def test_a_tab_for_each_pet():
     # the cat is in the stable, and the bear is tamed. Its name is not known at once.
     lua.execute("pet=false; step(1); pet=true; petName='Unknown'; family='Bear'; level=25; petBook={{'Claw','Rank 4'}}; points=0; used=0")
     assert text() == cat and pets() == ["Rex"]
-    lua.execute("""petName="Bear"; trainer=3; services={{"Claw","Rank 4","available",24,10}}; fire("TRAINER_SHOW")""")
+    lua.execute("""petName="Bear"; trainer=3; services={{"Claw","Rank 3","available",16,10}}; fire("TRAINER_SHOW")""")
     text()
     assert text() == cat and pets() == ["Bear", "Rex"]  # also with the bear's own Beast Training list
     assert [tab(1).text.words, tab(2).text.words] == ["Rex", "Bear"] and tab(1).shown and tab(2).shown
@@ -631,6 +633,31 @@ def test_a_tab_for_each_pet():
         lua.execute(f"petName='{name}'")
         text()
     assert len(pets()) == 4 and "Bear" in pets() and "E" in pets()
+
+
+def test_what_the_hunter_knows_counts_for_every_pet():
+    """Artur, 2026-12-29: a new pet still got "Tame for Bite (Rank 4)", although the hunter knew it from before."""
+    saved = """level=25; family="Bear"; petName="Bear"; petBook={{"Claw","Rank 4"}}; points=100; used=100
+        PackLeaderDB={trainerList={},petLists={Rex={{name="Bite",rank="Rank 4",level=24,cost=6}},Bear=%s}}"""
+    for bears in ("{}", '{{name="Bite",rank="Rank 2",level=8,cost=0}}'):
+        lua = client(saved % bears)
+        text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+        lua.execute("step(6)")
+        assert "- Learned Bite (Rank 4): teach it to Bear with Beast Training" in text() and "Tame for Bite" not in text()
+        assert lua.eval("PL.Bars.suggestions.lines[1].head.textColor") == "0.3,0.9"
+        # opening Beast Training for one pet teaches the add-on for all
+        lua.execute("""trainer=3; services={{"Swipe","Rank 2","available",24,9},{"Bite","Rank 4","available",24,6}}; points=120
+            fire("TRAINER_SHOW")""")
+        text()
+        assert "Bear can learn: Swipe (Rank 2), Bite (Rank 4)" in text() and "Learned" not in text()
+        lua.execute('fire("TRAINER_CLOSED"); petName="Ursa"; services={}; PackLeaderDB.petLists.Ursa={}')
+        text()
+        lua.execute("tab(2):onOnClick('LeftButton')")
+        assert "Learned Swipe (Rank 2)" in text() and "Learned Bite (Rank 4)" in text()
+    # a lower pet needs its own rank: knowing Bite 4 does not give Bite 3
+    lua = client((saved % "{}").replace("level=25", "level=20"))
+    lua.execute("step(6); step(1)")
+    assert "Tame for Bite (Rank 3)" in lua.eval('words("suggestions")')
 
 
 def test_nothing_new_for_the_chosen_pet():
