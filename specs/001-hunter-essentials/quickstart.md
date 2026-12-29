@@ -68,3 +68,4 @@ Each login or `/reload` starts a new recording and keeps the last five.
 5. Outside a fight only the pet panel, the suggestions, and warnings can show. With an enemy target the distance bar shows. The shot and mana bars show only in a fight, and the mana bar stays after it until its 5 seconds are up.
 6. Tick "Always show the bars" in the settings. The distance, shot, mana, and aggro bars stay on the screen. Untick it, and step 5 is true again.
 7. With your own pet's suggestions on the screen, tame another beast. Your own pet's suggestions stay in front, and the beast gets a second tab. Click a tab to see that pet; right-click removes it. After you release the beast, open the stable with your own pet out: the tab goes away.
+8. When a profession's skill is high enough for its next rank, the suggestions say so, for example "Skinning: learn Artisan". It goes away after you learn it.

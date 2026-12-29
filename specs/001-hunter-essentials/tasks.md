@@ -59,6 +59,8 @@
 - [ ] T045 In-game check of T044
 - [x] T046 Fix: what the hunter already knows is green for every pet, not "Tame for" (owner, Nunc Age, 2026-12-29)
 - [ ] T047 In-game check of T046
+- [x] T048 Suggest the next rank of a profession when the skill is high enough (owner, Nunc Age, 2026-12-29)
+- [ ] T049 In-game check of T048
 - [ ] T037 In-game check of T025, T040, and T041
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)

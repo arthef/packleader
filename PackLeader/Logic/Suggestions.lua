@@ -59,8 +59,46 @@ local function join(names)
     return table.concat(shown, ", ") .. (more > 0 and " and " .. more .. " more" or "")
 end
 
+-- The next rank of a profession, by its current maximum: name, the skill it needs, and the
+-- character level it needs for crafting, gathering, and secondary professions.
+-- Sources, checked on 2026-12-29: see "Profession ranks" in research.md.
+local RANKS = {
+    { max = 75, name = "Journeyman", skill = 50, crafting = 10, gathering = 0, secondary = 0 },
+    { max = 150, name = "Expert", skill = 125, crafting = 20, gathering = 10, secondary = 0 },
+    { max = 225, name = "Artisan", skill = 200, crafting = 35, gathering = 25, secondary = 35, secondarySkill = 225 },
+}
+local COOKING, FIRST_AID, FISHING = 185, 129, 356
+local GATHERING = { [182] = true, [186] = true, [393] = true } -- Herbalism, Mining, Skinning
+-- Secondary professions go on with a book and a quest instead of a trainer.
+local BOOKS = {
+    [COOKING] = { Alliance = "Shandrina, Ashenvale", Horde = "Wulan, Desolace" },
+    [FIRST_AID] = { Alliance = "Deneb Walker, Arathi Highlands", Horde = "Balai Lok'Wein, Dustwallow Marsh" },
+    [FISHING] = { Alliance = "Old Man Heming, Booty Bay", Horde = "Old Man Heming, Booty Bay" },
+}
+local QUESTS = {
+    [COOKING] = { Alliance = "Dirge Quikcleave, Gadgetzan", Horde = "Dirge Quikcleave, Gadgetzan" },
+    [FIRST_AID] = { Alliance = "Doctor Gustaf VanHowzen, Theramore", Horde = "Doctor Gregory Victor, Hammerfall" },
+    [FISHING] = { Alliance = "Nat Pagle, Dustwallow Marsh", Horde = "Nat Pagle, Dustwallow Marsh" },
+}
+
+-- p: { name, line, skill, max }. Returns the name of the rank that can be learned now and where, or nil.
+function Suggestions.nextRank(p, level, faction)
+    for i, rank in ipairs(RANKS) do
+        if p.max <= rank.max then
+            local isSecondary = BOOKS[p.line] ~= nil
+            local kind = isSecondary and "secondary" or GATHERING[p.line] and "gathering" or "crafting"
+            local skill = isSecondary and rank.secondarySkill or rank.skill
+            local needed = p.line == FISHING and i == 2 and 20 or rank[kind]
+            if p.skill < skill or level < needed then return nil end
+            if not isSecondary or i == 1 then return rank.name, "from a trainer" end
+            local who = (i == 2 and BOOKS or QUESTS)[p.line][faction]
+            return rank.name, (i == 2 and "from a book" or "with a quest") .. (who and ": " .. who or "")
+        end
+    end
+end
+
 -- s: pet { name, level }, petPoints, petList, petKnown, missing (from Beasts.missing), hunterLevel, trainerList,
--- hunterKnown, petTrainerList, talentPoints. The pet is the one whose tab is shown; it can be away.
+-- hunterKnown, petTrainerList, talentPoints, professions, faction. The pet is the one whose tab is shown; it can be away.
 -- The known lists are spells by name with their highest rank, nil when hidden.
 -- Returns { ids, head, detail, ready } entries. ready: the hunter has it, and only the pet still has to
 -- learn it. An entry stays away while all of its ids are dismissed, so
@@ -118,6 +156,13 @@ function Suggestions.list(s, dismissed)
         -- No spell book shows what was learned here; the list itself leaves that out.
         local names = learnable(s.petTrainerList, {}, s.hunterLevel)
         if names[1] then suggest("pet trainer ", names, "New at the pet trainer", join(names)) end
+    end
+    for _, p in ipairs(s.hunterLevel and s.professions or {}) do
+        local rank, where = Suggestions.nextRank(p, s.hunterLevel, s.faction)
+        if rank then
+            suggest("profession ", { p.name .. " " .. rank }, p.name .. ": learn " .. rank,
+                ("Skill %d of %d. Learn it %s"):format(p.skill, p.max, where))
+        end
     end
     return out
 end

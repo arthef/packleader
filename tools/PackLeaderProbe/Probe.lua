@@ -4,7 +4,7 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.9.1"
+local TEST_VERSION = "0.9.2"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -31,6 +31,8 @@ local TASKS = {
         function() return saw("suggestions", "Learned ") end },
     { "Teach it to your pet with Beast Training: the line goes away",
         function() return false end },
+    { "A profession that is ready for its next rank is in the suggestions",
+        function() return saw("suggestions", ": learn ") end },
     { "Play an hour, with a dungeon: no error windows",
         function() return false end },
     { "In a group: the aggro bar says when someone else has the target",
@@ -321,7 +323,16 @@ local function readTrainer()
     db.trainers[kind .. "/" .. try(UnitName, "npc")] = list
 end
 
+-- Skill, maximum, and id of each profession
+local function readProfessions()
+    local slots = { pcall(GetProfessions) }
+    for i = 2, slots[1] and 6 or 1 do
+        if slots[i] then record("profession." .. (i - 1), try(GetProfessionInfo, slots[i])) end
+    end
+end
+
 local function sample()
+    readProfessions()
     readTrainer()
     readTarget()
     readAspects()
@@ -347,7 +358,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.1", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.2", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

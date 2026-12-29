@@ -8,7 +8,7 @@ Every hunter essential, no bloat. A small add-on for hunters in World of Warcraf
 - **Aggro bar and a sign over the enemy:** who your target is attacking
 - **Pet panel:** level, experience, mood, and a button that feeds your pet
 - **Warnings:** Growl in dungeons, the wrong aspect in a fight, and low ammo
-- **Suggestions:** new abilities for you and your pet, beasts to tame for them, with coordinates (English clients), and unspent talent points
+- **Suggestions:** new abilities for you and your pet, beasts to tame for them, with coordinates (English clients), the next rank of your professions, and unspent talent points
 
 It does nothing on other classes.
 

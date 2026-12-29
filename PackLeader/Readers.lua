@@ -286,6 +286,25 @@ function Read.talentPoints()
     return (class or spec) and (class or 0) + (spec or 0) or nil
 end
 
+-- The professions of the hunter: { name, line, skill, max }, where line is the game's id.
+function Read.professions()
+    local out = {}
+    local found = { pcall(GetProfessions) }
+    for i = 2, found[1] and 6 or 1 do
+        local index = visible(found[i])
+        if index then
+            local ok, name, _, skill, max, _, _, line = pcall(GetProfessionInfo, index)
+            name, skill, max, line = ok and visible(name), visible(skill), visible(max), visible(line)
+            if name and skill and max and max > 0 then
+                out[#out + 1] = { name = name, line = line or 0, skill = skill, max = max }
+            end
+        end
+    end
+    return out
+end
+
+function Read.faction() return call(UnitFactionGroup, "player") end
+
 function Read.hunterLevel() return call(UnitLevel, "player") end
 
 -- Adds the spells in these spell book slots to known: name = highest rank number.

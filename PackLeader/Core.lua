@@ -199,6 +199,7 @@ local function updateSuggestions(now)
     local tabs, general = petTabs(pet), {
         hunterLevel = Read.hunterLevel(), hunterKnown = Read.hunterKnown(), trainerList = PL.db.trainerList,
         petTrainerList = PL.db.petTrainerList, talentPoints = Read.talentPoints(),
+        professions = Read.professions(), faction = Read.isEnglish() and Read.faction() or nil,
     }
     tameRanks = {}
     local shown = nil

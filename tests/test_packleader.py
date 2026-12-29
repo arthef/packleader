@@ -54,6 +54,10 @@ function clickFeeds(keyDownSetting)
   local registered = onDown and "LeftButtonDown" or "LeftButtonUp"
   return b.clicks == registered and b.attr.type == "spell" and b.attr["target-slot"] ~= nil
 end
+profs = {}  -- slot = { name, skill, maximum, line }; slots: two trades, first aid, fishing, cooking
+function GetProfessions() local function has(i) return profs[i] and i or nil end return has(1),has(2),has(3),has(4),has(5) end
+function GetProfessionInfo(i) local p=profs[i]; return p[1], 1, p[2], p[3], 1, 0, p[4], 0, nil, nil, p[1] end
+function UnitFactionGroup() return "Horde", "Horde" end
 petName, points, used, talents, trainer, services = "Rex", 50, 50, 0, 0, {}
 function UnitName() return petName end
 clock = 1000
@@ -688,6 +692,38 @@ def test_real_pet_trainer_list():
     assert not lua.eval('shown("suggestions")')
     lua.execute("function UnitLevel(u) return u=='pet' and level or 36 end step(1)")
     assert lua.eval('words("suggestions")') == "- New at the pet trainer: Great Stamina (Rank 6)"
+
+
+def test_profession_ranks():
+    lua = client("PackLeaderDB={trainerList={},petLists={}}; points=0; used=0")
+    text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+    lua.execute('step(6); profs[2]={"Skinning",199,225,393}')
+    assert text() is False
+    lua.execute("profs[2][2]=200")
+    assert text() == "- Skinning: learn Artisan: Skill 200 of 225. Learn it from a trainer"
+    lua.execute("profs[2][3]=300")
+    assert text() is False  # learned
+    rank = lua.eval("""function(line, skill, max, level, side) local r, w = PL.Suggestions.nextRank({line=line,skill=skill,max=max}, level, side)
+        return r and r..", "..w end""")
+    assert rank(393, 50, 75, 5, "Horde") == "Journeyman, from a trainer" and rank(393, 49, 75, 60, "Horde") is None
+    assert rank(393, 200, 225, 24, "Horde") is None and rank(393, 300, 300, 60, "Horde") is None
+    assert rank(165, 200, 225, 30, "Horde") is None  # crafting needs a higher level than gathering
+    assert rank(165, 200, 225, 35, "Horde") == "Artisan, from a trainer"
+    assert rank(185, 125, 150, 30, "Horde") == "Expert, from a book: Wulan, Desolace"
+    assert rank(185, 125, 150, 30, None) == "Expert, from a book"
+    assert rank(356, 125, 150, 19, "Alliance") is None
+    assert rank(129, 224, 225, 60, "Alliance") is None
+    assert rank(129, 225, 225, 35, "Alliance") == "Artisan, with a quest: Doctor Gustaf VanHowzen, Theramore"
+    # closed: it stays away until the next rank; hidden data and a missing function give no claim
+    lua.execute('profs={[5]={"Cooking",60,75,185}}')
+    assert text() == "- Cooking: learn Journeyman: Skill 60 of 75. Learn it from a trainer"
+    lua.execute("PL.Bars.suggestions.close:onOnClick()")
+    assert text() is False
+    lua.execute("profs[5][2]=125; profs[5][3]=150")
+    assert "Cooking: learn Expert" in text()
+    for change in ("profs[5][2]=SECRET", "GetProfessions=nil"):
+        lua.execute(change)
+        assert text() is False
 
 
 def test_suggestions_with_hidden_data():

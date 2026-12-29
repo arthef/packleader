@@ -140,7 +140,7 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 - **FR-005**: The add-on MUST warn when ammo falls below a threshold that the player can change. The default is 200.
 - **FR-006**: The add-on MUST show whether the current target is attacking the hunter, the pet, or someone else, also on a sign over the enemy when name plates are on.
 - **FR-007**: The add-on MUST show the pet's level, experience progress, and hunger, and provide a feed button that works out of combat.
-- **FR-008**: The add-on MUST provide a movable suggestion window that lists trainable pet abilities, abilities the pet lacks that are learned by taming wild beasts (with examples of such beasts), new hunter spells at the hunter's level, and unspent talent points, and that the player can dismiss.
+- **FR-008**: The add-on MUST provide a movable suggestion window that lists trainable pet abilities, abilities the pet lacks that are learned by taming wild beasts (with examples of such beasts), new hunter spells at the hunter's level, the next rank of a profession, and unspent talent points, and that the player can dismiss.
 - **FR-009**: Every visible element MUST be movable and able to be turned off, and its position MUST be kept between sessions. By default all elements move together; the player can split off single ones.
 - **FR-010**: The add-on MUST be inactive on characters that are not hunters.
 - **FR-011**: When the game hides needed data, the add-on MUST NOT show a guessed value as fact.
