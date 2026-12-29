@@ -226,6 +226,21 @@ end
 
 function Read.petFamily() return call(UnitCreatureFamily, "pet") end
 
+-- The name and rank number of a spell. The rank is 0 while the game still loads it.
+function Read.spellRank(id)
+    return call(C_Spell.GetSpellName, id), PL.Suggestions.rankNumber(call(C_Spell.GetSpellSubtext, id))
+end
+
+-- The spell id in the chat line "You have learned a new spell: [Bite]", or nil.
+function Read.learnedInChat(text)
+    text = visible(text)
+    if type(text) ~= "string" then return nil end
+    for _, format in ipairs({ ERR_LEARN_SPELL_S or "", ERR_LEARN_ABILITY_S or "", ERR_LEARN_PASSIVE_S or "" }) do
+        local start = format:match("^(.-)%%")
+        if start and start ~= "" and text:sub(1, #start) == start then return tonumber(text:match("|Hspell:(%d+)")) end
+    end
+end
+
 -- The built-in beast list has English names only.
 function Read.isEnglish()
     local locale = call(GetLocale)

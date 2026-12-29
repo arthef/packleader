@@ -44,7 +44,9 @@
 - [x] T020 [US6] Movable suggestion window
 - [x] T031 [US6] In-game check of the suggestions (owner, 2026-12-29: "All works")
 - [x] T032 [US6] Suggest beasts to tame for abilities the pet lacks (owner, 2026-12-29)
-- [ ] T033 [US6] In-game check of T032
+- [ ] T033 [US6] In-game check of T032 (owner, 2026-12-29: learned Bite rank 4 from a Black Ravager)
+- [x] T035 [US6] Yellow for what is still to do, green for what is learned and ready to teach (owner, 2026-12-29)
+- [ ] T036 [US6] In-game check of T035
 
 ## Phase 7: Polish and release
 

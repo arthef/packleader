@@ -22,6 +22,9 @@ function CheckInteractDistance(_, i) if i==1 then return r.i1 end return r.i3 en
 combat, dungeon, ghost, pet, growl, ammo, ammoID, buff, hawkKnown = false, false, false, true, true, 900, 3030, "Hawk", true
 names = {[13165]="Hawk",[14319]="Hawk",[5118]="Cheetah",[13159]="Pack",[13163]="Monkey",[2649]="Growl",[75]="Auto Shot"}
 C_Spell.GetSpellName=function(id) return names[id] end
+subtext={}
+C_Spell.GetSpellSubtext=function(id) return subtext[id] end
+ERR_LEARN_SPELL_S="You have learned a new spell: %s."
 C_Secrets={ShouldAurasBeSecret=function() return combat end}
 C_UnitAuras={GetAuraDataByIndex=function(_, i) if combat then error("hidden") end
   if i==1 then return {name="Fortitude"} end if i==2 and buff then return {name=buff,sourceUnit=buffSource or "player"} end end}
@@ -101,6 +104,7 @@ local function object(name)
     if k=="Show" then self.shown=true elseif k=="Hide" then self.shown=false
     elseif k=="SetShown" then assert(type(a)=="boolean"); self.shown=a
     elseif k=="IsShown" then return self.shown
+    elseif k=="SetTextColor" then self.textColor=a..","..b
     elseif k=="SetVertexColor" or k=="SetStatusBarColor" then self.color=a..","..b
     elseif k=="SetText" then self.words=a elseif k=="SetValue" then self.value=a
     elseif k=="StartMoving" then self.moved=true elseif k=="GetCenter" then return 510, 380 elseif k=="GetTop" then return 390
@@ -489,6 +493,53 @@ def test_abilities_from_wild_beasts():
         lua.execute("step(6); " + change)
         shown = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")()
         assert not shown or "Tame for" not in shown, change
+
+
+def test_learning_from_a_beast():
+    """Artur learned Bite 4 from a Black Ravager on 2026-12-29: chat showed a new spell, [Bite]."""
+    setup = """level=27; family="Cat"; petBook={{"Bite","Rank 2"},{"Claw","Rank 4"},{"Cower","Rank 3"}}
+        names[901]="Bite"; names[902]="Raptor Strike"; points=135; used=51
+        PackLeaderDB={trainerList={},petLists={Rex={{name="Claw",rank="Rank 3",level=16,cost=0}}}}"""
+    chat = 'fire("CHAT_MSG_SYSTEM", "You have learned a new spell: |cff71d5ff|Hspell:901:0|h[Bite]|h|r.")'
+    learned = "- Learned Bite (Rank 4): teach it to Rex with Beast Training"
+    # by event or by chat, with the rank at once, later, or never
+    for tell in ('fire("LEARNED_SPELL_IN_SKILL_LINE", 901, 1, false)', chat, chat + ' fire("LEARNED_SPELL_IN_SKILL_LINE", 901)'):
+        for when in ("before", "later", "never"):
+            lua = client(setup)
+            text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+            lua.execute("step(6)")
+            assert text().startswith("- Tame for Bite (Rank 4)")
+            head = lua.eval("PL.Bars.suggestions.lines[1].head")
+            assert head.textColor == "1,0.9"
+            lua.execute("pet=false; step(1)" + ('; subtext[901]="Rank 4"' if when == "before" else ""))
+            lua.execute(tell)
+            if when == "later":
+                text()
+                lua.execute('subtext[901]="Rank 4"')
+            for _ in range(6):
+                text()
+            assert text() == learned, (tell, when)
+            assert head.textColor == "0.3,0.9"
+            # Beast Training offers it too: one line is enough. It goes when the pet knows it.
+            lua.execute('pet=true; PackLeaderDB.petLists.Rex={{name="Bite",rank="Rank 4",level=24,cost=6}}')
+            assert text() == learned
+            lua.execute('petBook[1][2]="Rank 4"')
+            assert text() is False
+    # the X closes it too, and other lines do not count as learning
+    lua = client(setup)
+    text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+    lua.execute('step(6); subtext[901]="Rank 4"; subtext[902]="Rank 1"')
+    for other in ('"You have unlearned |Hspell:901|h[Bite]|h."', "SECRET", '"Hello"'):
+        lua.execute('fire("CHAT_MSG_SYSTEM", ' + other + ")")
+    lua.execute('fire("LEARNED_SPELL_IN_SKILL_LINE", SECRET); fire("LEARNED_SPELL_IN_SKILL_LINE", 902)')
+    assert text().startswith("- Tame for Bite") and not list(lua.eval("PackLeaderDB.learned").keys())
+    lua.execute('fire("LEARNED_SPELL_IN_SKILL_LINE", 901)')
+    assert text() == learned
+    lua.execute("PL.Bars.suggestions.close:onOnClick()")
+    assert text() is False
+    # a higher rank is still to be tamed for
+    lua.execute('level=33; function UnitLevel() return 33 end')
+    assert text().startswith("- Tame for Bite (Rank 5)")
 
 
 def test_real_pet_trainer_list():

@@ -57,6 +57,7 @@ Each login or `/reload` starts a new recording and keeps the last five.
 4. Visit a pet trainer. The window lists what is new there. Compare all lists with the game's own windows.
 5. Close the window with the X. It stays away until there is something new.
 6. For a pet that lacks a rank of Bite, Claw, Dash, or another ability of its family, the window names beasts to tame. After you learned the rank from one and opened Beast Training, that line goes away.
+7. A headline is yellow while there is something to do. When you learn a rank from a beast, its line turns green, "Learned Bite (Rank 4)". It goes away when your pet knows it, or when you close the window with the X.
 
 ## In-game check (phase 7)
 

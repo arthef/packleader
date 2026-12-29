@@ -4,7 +4,7 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.7.0"
+local TEST_VERSION = "0.7.1"
 local saw, seenAway
 local TASKS = {
     { "/packleader opens the settings, all on one screen",
@@ -13,11 +13,13 @@ local TASKS = {
         function() return false end },
     { "Settings: Move items and Reset positions work",
         function() return false end },
+    { "Suggestions: yellow is still to do, green is ready to teach your pet",
+        function() return false end },
     { "Dismiss your pet: the beasts to tame stay in the window",
         function() return seenAway end },
-    { "Tame one of them and learn it: Beast Training then offers that rank",
-        function() return false end }, -- only you can tell, so it stays to do unless you mark a problem
-    { "After opening Beast Training, that beast is no longer suggested",
+    { "Tame one and learn it: its line turns green and says \"Learned\"",
+        function() return saw("suggestions", "Learned ") end },
+    { "Teach it to your pet with Beast Training: the line goes away",
         function() return false end },
     { "In a group: the aggro bar says when someone else has the target",
         function() return saw("aggro", "Someone else has it") end },
@@ -334,7 +336,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.7.2", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.7.3", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -385,6 +387,18 @@ function handlers.UNIT_POWER_UPDATE(_, power)
     if power == "MANA" then addLog("mana", try(UnitPower, "player", 0)) end
 end
 
+-- How the game tells that a tamed beast taught something
+function handlers.LEARNED_SPELL_IN_SKILL_LINE(id)
+    addLog("learned", "event " .. describe(id) .. " " .. try(ns(C_Spell, "GetSpellName"), id)
+        .. " | " .. try(ns(C_Spell, "GetSpellSubtext"), id))
+end
+
+function handlers.CHAT_MSG_SYSTEM(text)
+    if isSecret(text) then return addLog("learned", "chat line is hidden") end
+    local id = text:match("|Hspell:(%d+)")
+    if id then addLog("learned", "chat " .. text:gsub("|", "!") .. " | " .. try(ns(C_Spell, "GetSpellSubtext"), tonumber(id))) end
+end
+
 events:SetScript("OnEvent", function(_, event, ...)
     if event ~= "PLAYER_LOGIN" and not db then return end
     local ok, err = pcall(handlers[event], ...)
@@ -392,7 +406,9 @@ events:SetScript("OnEvent", function(_, event, ...)
 end)
 events:RegisterEvent("PLAYER_LOGIN")
 -- An unknown event name raises an error on this client, so register it safely.
-pcall(events.RegisterEvent, events, "PLAYER_SWING")
+for _, name in ipairs({ "PLAYER_SWING", "LEARNED_SPELL_IN_SKILL_LINE", "CHAT_MSG_SYSTEM" }) do
+    pcall(events.RegisterEvent, events, name)
+end
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
 

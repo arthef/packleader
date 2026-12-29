@@ -29,11 +29,14 @@ local function lineText(f, font, r, g, b)
     return t
 end
 
--- Each suggestion is a green headline with small gray details below it.
+-- Each suggestion is a headline with small gray details below it. The headline is yellow
+-- for what is still to be done, and green for what only has to be taught to the pet.
+local TO_DO, READY = { 1, 0.9, 0.2 }, { 0.3, 0.9, 0.35 }
+
 local function line(f, i)
     if not f.lines[i] then
         f.lines[i] = {
-            head = lineText(f, "GameFontNormal", 0.3, 0.9, 0.35),
+            head = lineText(f, "GameFontNormal", unpack(TO_DO)),
             detail = lineText(f, "GameFontHighlightSmall", 0.68, 0.68, 0.68),
         }
     end
@@ -51,6 +54,7 @@ function Bars.showSuggestions(list)
     for i, s in ipairs(list) do
         local l = line(f, i)
         l.head:SetPoint("TOPLEFT", MARGIN, -y)
+        l.head:SetTextColor(unpack(s.ready and READY or TO_DO))
         l.head:SetText(s.head)
         l.head:Show()
         y = y + (l.head:GetStringHeight() or 0) + 2

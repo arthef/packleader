@@ -164,8 +164,10 @@ end
 
 -- The best rank of each ability that the pet can use now, that it does not know, and that
 -- the hunter cannot teach yet. pet: { family, level }; known: highest known rank by name;
--- petList: what Beast Training offers for this pet. Returns { name, rank, from } entries.
-function Beasts.missing(pet, known, petList, hunterLevel)
+-- petList: what Beast Training offers for this pet; learned: the highest rank by name that the
+-- hunter was seen learning. Returns { name, rank, from } entries, or { name, rank, learned = true }
+-- for what only has to be taught to the pet.
+function Beasts.missing(pet, known, petList, hunterLevel, learned)
     local out, owned = {}, {}
     if not pet.family or not pet.level or not known or not petList or not hunterLevel then return out end
     for _, a in ipairs(petList) do owned[a.name .. " " .. PL.Suggestions.rankNumber(a.rank)] = true end
@@ -174,10 +176,14 @@ function Beasts.missing(pet, known, petList, hunterLevel)
         local knownRank = known[name]
         -- A known ability whose rank is still loading gives no suggestion.
         if hasFamily(ability, pet.family) and knownRank ~= 0 then
+            local best = learned and learned[name] or 0
+            if best > (knownRank or 0) and ability[best + 2] and tonumber(split(ability[best + 2], "|")[1]) <= pet.level then
+                out[#out + 1] = { name = name, rank = best, learned = true }
+            end
             for rank = #ability - 2, (knownRank or 0) + 1, -1 do
                 local row = split(ability[rank + 2], "|")
                 if tonumber(row[1]) <= pet.level then
-                    if owned[name .. " " .. rank] then break end
+                    if owned[name .. " " .. rank] or rank <= best then break end
                     local from = teachers(row, hunterLevel)
                     if from then
                         out[#out + 1] = { name = name, rank = rank, from = from }
@@ -188,5 +194,12 @@ function Beasts.missing(pet, known, petList, hunterLevel)
         end
     end
     return out
+end
+
+function Beasts.isAbility(name)
+    for _, ability in ipairs(ABILITIES) do
+        if ability[1] == name then return true end
+    end
+    return false
 end
 Beasts.ABILITIES = ABILITIES

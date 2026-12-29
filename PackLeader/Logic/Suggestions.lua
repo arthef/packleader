@@ -33,12 +33,13 @@ local function isKnown(a, known)
 end
 
 -- The names that can be learned now, with only the highest rank of each.
-local function learnable(list, known, level, points)
+-- taught: ranks by name that have a line of their own.
+local function learnable(list, known, level, points, taught)
     local best, order = {}, {}
     if not known then return best end
     for _, a in ipairs(list) do
         local enough = level and a.level <= level and (not points or a.cost <= points)
-        if enough and not a.blocked and not isKnown(a, known) then
+        if enough and not a.blocked and not isKnown(a, known) and not (taught and isKnown(a, taught)) then
             if not best[a.name] then order[#order + 1] = a.name end
             if not best[a.name] or a.level > best[a.name].level then best[a.name] = a end
         end
@@ -60,27 +61,37 @@ end
 
 -- s: pet { name, level }, petPoints, petList, petKnown, hunterLevel, trainerList, hunterKnown, petTrainerList,
 -- missing (from Beasts.missing, for the pet named tameFor), talentPoints. The known lists are spells by name with their highest rank, nil when hidden.
--- Returns { ids, head, detail } entries. An entry stays away while all of its ids are dismissed, so
+-- Returns { ids, head, detail, ready } entries. ready: the hunter has it, and only the pet still has to
+-- learn it. An entry stays away while all of its ids are dismissed, so
 -- learning one of two dismissed abilities does not bring back the other.
 function Suggestions.list(s, dismissed)
     local out = {}
-    local function suggest(prefix, names, head, detail)
+    local function suggest(prefix, names, head, detail, ready)
         local ids, new = {}, false
         for i, name in ipairs(names) do
             ids[i] = prefix .. name
             new = new or not dismissed[ids[i]]
         end
-        if new then out[#out + 1] = { ids = ids, head = head, detail = detail } end
+        if new then out[#out + 1] = { ids = ids, head = head, detail = detail, ready = ready } end
     end
     if s.talentPoints and s.talentPoints > 0 then
         suggest("talents ", { s.talentPoints },
             s.talentPoints == 1 and "1 unspent talent point" or s.talentPoints .. " unspent talent points")
     end
+    local taught = {}
+    for _, m in ipairs(s.missing or {}) do
+        if m.learned then
+            taught[m.name] = m.rank
+            suggest("teach " .. s.tameFor .. " ", { m.name .. " " .. m.rank },
+                ("Learned %s (Rank %d)"):format(m.name, m.rank),
+                "teach it to " .. s.tameFor .. " with Beast Training", true)
+        end
+    end
     if s.pet and s.petPoints then
         if s.petList then
-            local names = learnable(s.petList, s.petKnown, s.pet.level, s.petPoints)
+            local names = learnable(s.petList, s.petKnown, s.pet.level, s.petPoints, s.pet.name == s.tameFor and taught)
             if names[1] then
-                suggest("pet " .. s.pet.name .. " ", names, s.pet.name .. " can learn", join(names))
+                suggest("pet " .. s.pet.name .. " ", names, s.pet.name .. " can learn", join(names), true)
             end
         elseif s.petPoints > 0 then
             suggest("look ", { s.pet.name }, "Open Beast Training once", "to see what " .. s.pet.name .. " can learn")
@@ -90,8 +101,10 @@ function Suggestions.list(s, dismissed)
     local shown = #out
     for _, m in ipairs(s.missing or {}) do
         if #out - shown == PL.Beasts.MAX then break end
-        suggest("tame " .. s.tameFor .. " ", { m.name .. " " .. m.rank },
-            ("Tame for %s (Rank %d)"):format(m.name, m.rank), m.from)
+        if not m.learned then
+            suggest("tame " .. s.tameFor .. " ", { m.name .. " " .. m.rank },
+                ("Tame for %s (Rank %d)"):format(m.name, m.rank), m.from)
+        end
     end
     if s.trainerList then
         local names = learnable(s.trainerList, s.hunterKnown, s.hunterLevel)

@@ -88,6 +88,31 @@ local function rememberTrainer(pet)
     end
 end
 
+-- Spells the hunter just learned, by id, with the number of tries to read their rank.
+local justLearned, RANK_TRIES = {}, 5
+
+local function learnedSpell(id)
+    if id then justLearned[id] = justLearned[id] or 0 end
+end
+
+-- Keeps the pet abilities among them. suggestedRanks: what the window told to tame for; it
+-- stands in for a rank that the game does not give.
+local function rememberLearned(suggestedRanks)
+    for id, tries in pairs(justLearned) do
+        local name, rank = Read.spellRank(id)
+        justLearned[id] = tries + 1 < RANK_TRIES and tries + 1 or nil
+        if name and rank == 0 and not justLearned[id] then rank = suggestedRanks[name] or 0 end
+        if name and rank > 0 then
+            justLearned[id] = nil
+            if PL.Beasts.isAbility(name) then
+                PL.db.learned[name] = math.max(PL.db.learned[name] or 0, rank)
+            end
+        end
+    end
+end
+
+local tameRanks = {}
+
 local function updateSuggestions(now)
     -- Outside a fight once a second is enough; a fight hides the window at once.
     if now < nextSuggestions and Read.inCombat() == false then return end
@@ -104,8 +129,11 @@ local function updateSuggestions(now)
         end
         local tameFor = PL.db.tameFor
         if pet and petList and not (petKnown and pet.family) then tameFor = nil end
-        local missing = tameFor and Read.isEnglish()
-            and PL.Beasts.missing(tameFor, tameFor.known, PL.db.petLists[tameFor.name], Read.hunterLevel())
+        rememberLearned(tameRanks)
+        local missing = tameFor and Read.isEnglish() and PL.Beasts.missing(tameFor, tameFor.known,
+            PL.db.petLists[tameFor.name], Read.hunterLevel(), PL.db.learned)
+        tameRanks = {}
+        for _, m in ipairs(missing or {}) do tameRanks[m.name] = m.rank end
         list = PL.Suggestions.list({
             pet = pet, petPoints = pet and Read.petPoints(), petList = petList, petKnown = petKnown,
             missing = missing or nil, tameFor = tameFor and tameFor.name, hunterKnown = Read.hunterKnown(),
@@ -167,6 +195,9 @@ function handlers.PLAYER_DEAD()
     shot:stop()
     aspect:lost()
 end
+-- Both can tell that taming a beast taught the hunter something.
+function handlers.LEARNED_SPELL_IN_SKILL_LINE(id) learnedSpell(Read.visible(id)) end
+function handlers.CHAT_MSG_SYSTEM(text) learnedSpell(Read.learnedInChat(text)) end
 function handlers.TRAINER_SHOW() trainerOpen, emptyReads = true, 0 end
 function handlers.TRAINER_CLOSED() trainerOpen = false end
 function handlers.PLAYER_ENTERING_WORLD() readyAt = GetTime() + LOADING_PAUSE end
@@ -251,13 +282,15 @@ local function start()
     readyAt = GetTime() + LOADING_PAUSE
     PL.db.petLists = PL.db.petLists or {}
     PL.db.dismissed = PL.db.dismissed or {}
+    PL.db.learned = PL.db.learned or {}
     Bars.create()
     Bars.createSuggestions(dismiss)
     -- The commands still work if this client refuses the settings page.
     if not pcall(PL.Options.create, actions) then PL.Options.id = nil end
     -- An unknown event name raises an error on this client, so register safely.
     for _, name in ipairs({ "PLAYER_SWING", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ENTERING_WORLD",
-        "PLAYER_REGEN_DISABLED", "TRAINER_SHOW", "TRAINER_CLOSED" }) do
+        "PLAYER_REGEN_DISABLED", "TRAINER_SHOW", "TRAINER_CLOSED",
+        "LEARNED_SPELL_IN_SKILL_LINE", "CHAT_MSG_SYSTEM" }) do
         pcall(events.RegisterEvent, events, name)
     end
     events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
