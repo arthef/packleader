@@ -414,6 +414,15 @@ def test_abilities_from_wild_beasts():
     assert lines == [
         "- Tame for Bite (Rank 4): Black Ravager (24-25, Duskwood) or Giant Moss Creeper (24-25, Hillsbrad Foothills)",
         "- Tame for Claw (Rank 4): Elder Ashenvale Bear (25-26, Ashenvale) or Scorpashi Snapper (30-31, Desolace)"]
+    # taming: the pet is away, then a new beast is out that has no list yet
+    before = text()
+    lua.execute("pet=false")
+    assert text() == before
+    lua.execute("pet=true; petName='Black Ravager'; family='Wolf'; petBook={}; points=60")
+    assert "what Black Ravager can learn" in text() and before in text()
+    lua.execute("pet=false; step(1); petName='Rex'; family='Cat'; pet=true; points=50; "
+                "petBook={{'Bite','Rank 2'},{'Claw','Rank 3'},{'Cower','Rank 3'},{'Growl','Rank 3'}}")
+    assert text() == before
     # the hunter has learned Bite 4 from a beast: now it is a matter of training
     lua.execute('table.insert(PackLeaderDB.petLists.Rex, {name="Bite",rank="Rank 4",level=24,cost=6}); points=135; used=51')
     assert "Rex can learn: Bite (Rank 4)" in text() and "Tame for Bite" not in text()

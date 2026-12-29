@@ -4,11 +4,13 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.6.0"
-local saw
+local TEST_VERSION = "0.6.1"
+local saw, seenAway
 local TASKS = {
     { "Suggestions: beasts to tame for the Bite, Claw, or Dash your pet lacks",
         function() return saw("suggestions", "Tame for") end },
+    { "Dismiss your pet: the beasts to tame stay in the window",
+        function() return seenAway end },
     { "Tame one of them and learn it: Beast Training then offers that rank",
         function() return false end }, -- only you can tell, so it stays to do unless you mark a problem
     { "After opening Beast Training, that beast is no longer suggested",
@@ -211,6 +213,7 @@ local function readPackLeader()
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and f.text and f.text:GetText() or ""
         texts[key] = texts[key] or {}
+        if key == "suggestions" and text:find("Tame for", 1, true) and not UnitExists("pet") then seenAway = true end
         if key == "suggestions" and text ~= "" and not texts[key][text] then addLog(key, text) end
         if text ~= "" then texts[key][text] = true end
     end

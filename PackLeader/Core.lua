@@ -98,10 +98,17 @@ local function updateSuggestions(now)
         if pet then pet = name and { name = name, level = pet.level, family = Read.petFamily() } or nil end
         rememberTrainer(pet)
         local petList, petKnown = pet and PL.db.petLists[pet.name], pet and Read.petKnown()
-        local missing = pet and Read.isEnglish() and PL.Beasts.missing(pet, petKnown, petList, Read.hunterLevel())
+        -- Taming needs the pet to be away, so remember for which pet the beasts are.
+        if pet and petList and petKnown and pet.family then
+            PL.db.tameFor = { name = pet.name, level = pet.level, family = pet.family, known = petKnown }
+        end
+        local tameFor = PL.db.tameFor
+        if pet and petList and not (petKnown and pet.family) then tameFor = nil end
+        local missing = tameFor and Read.isEnglish()
+            and PL.Beasts.missing(tameFor, tameFor.known, PL.db.petLists[tameFor.name], Read.hunterLevel())
         list = PL.Suggestions.list({
             pet = pet, petPoints = pet and Read.petPoints(), petList = petList, petKnown = petKnown,
-            missing = missing, hunterKnown = Read.hunterKnown(),
+            missing = missing or nil, tameFor = tameFor and tameFor.name, hunterKnown = Read.hunterKnown(),
             hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList,
             petTrainerList = PL.db.petTrainerList, talentPoints = Read.talentPoints(),
         }, PL.db.dismissed)
