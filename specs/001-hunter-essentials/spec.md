@@ -169,6 +169,6 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 
 - WoW Forever limits what add-ons can read. Third-party sources report that exact target distance is not available, and that aura details and enemy data can be hidden in combat. Range zones, auto-shot timing, and aspect badges are already offered by published Forever add-ons, so these features are expected to be possible. Checked in the game on 2026-12-29; see [research.md](./research.md).
 - "Dungeon" also covers raids. After a dungeon, the Growl warning stays until Growl is on again. Growl turned off at other times causes no warning.
-- The bars are shown only during a fight in the release. During development they are always visible, at the owner's request.
+- The shot and mana bars are shown only during a fight (owner, 2026-12-29). The distance bar is shown whenever an enemy is targeted, because it matters before the first shot.
 - The ammo default of 200 is an initial guess for the owner to adjust.
 - Rotation advice, damage meters, and automatic actions are out of scope.

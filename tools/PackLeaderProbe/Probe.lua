@@ -4,22 +4,20 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.7.1"
-local saw, seenAway
+local TEST_VERSION = "0.8.0"
+local saw
 local TASKS = {
-    { "/packleader opens the settings, all on one screen",
+    { "Out of a fight: no shot, mana, or aggro bar on the screen",
         function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
-    { "Settings: untick an item and it goes, tick it and it comes back",
+    { "With an enemy target: the distance bar shows, also before the fight",
+        function() return saw("range", "yd") end },
+    { "In a fight: the shot and mana bars appear, and go away after it",
         function() return false end },
-    { "Settings: Move items and Reset positions work",
-        function() return false end },
-    { "Suggestions: yellow is still to do, green is ready to teach your pet",
-        function() return false end },
-    { "Dismiss your pet: the beasts to tame stay in the window",
-        function() return seenAway end },
     { "Tame one and learn it: its line turns green and says \"Learned\"",
         function() return saw("suggestions", "Learned ") end },
     { "Teach it to your pet with Beast Training: the line goes away",
+        function() return false end },
+    { "Play an hour, with a dungeon: no error windows",
         function() return false end },
     { "In a group: the aggro bar says when someone else has the target",
         function() return saw("aggro", "Someone else has it") end },
@@ -219,7 +217,6 @@ local function readPackLeader()
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and (f.shownText or f.text and f.text:GetText()) or ""
         texts[key] = texts[key] or {}
-        if key == "suggestions" and text:find("Tame for", 1, true) and not UnitExists("pet") then seenAway = true end
         if key == "suggestions" and text ~= "" and not texts[key][text] then addLog(key, text) end
         if text ~= "" then texts[key][text] = true end
     end
@@ -336,7 +333,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.7.3", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.8.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

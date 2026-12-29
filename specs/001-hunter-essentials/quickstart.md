@@ -65,3 +65,4 @@ Each login or `/reload` starts a new recording and keeps the last five.
 2. Untick each item and tick it again. It goes away and comes back.
 3. Move the low ammo slider above your ammo count. The warning appears within a second. At 0 it never appears.
 4. Click Move items. The options close and the items can be dragged. Reset positions puts them back.
+5. Outside a fight only the pet panel, the suggestions, and warnings can show. With an enemy target the distance bar shows. The shot and mana bars show only in a fight.

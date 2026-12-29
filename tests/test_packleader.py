@@ -125,15 +125,14 @@ end
 """
 
 
-def client(setup="", always_show=False):
+def client(setup=""):
     lua = lupa.LuaRuntime()
     lua.execute(FAKE + setup)
     lua.execute("PL = {}")
     load = lua.eval("function(src, name) return assert(loadstring(src, name))('PackLeader', PL) end")
     for f in FILES:
         load((ROOT / f).read_text(), "@" + f)
-    assert lua.eval("PL.ALWAYS_SHOW") is True  # change this test when the release switches it off
-    lua.execute(f'PL.ALWAYS_SHOW={str(always_show).lower()}; fire("PLAYER_LOGIN")')
+    lua.execute('fire("PLAYER_LOGIN")')
     return lua
 
 
@@ -171,12 +170,12 @@ def test_colors():
     assert color() == "0.85,0.2"  # red in the dead zone
     lua.execute("r.melee=true")
     assert color() == "0.55,0.33"  # brown in melee
-    lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",14283); step(1)')
+    lua.execute('combat=true; fire("UNIT_SPELLCAST_SUCCEEDED","player","x",14283); step(1)')
     assert lua.eval("named.PackLeader_mana.fill.color") == "0.15,0.35"  # blue
 
 
 def test_shot_cycle():
-    lua = client()
+    lua = client("combat=true")
     lua.execute("step(0.1)")
     assert not lua.eval('shown("shot")')
     lua.execute('fire("PLAYER_SWING",1.739,2)')
@@ -189,7 +188,7 @@ def test_shot_cycle():
 
 
 def test_mana_rule():
-    lua = client()
+    lua = client("combat=true")
     cast = 'fire("UNIT_SPELLCAST_SUCCEEDED","player","x",%s)'
     lua.execute(cast % 8618 + cast % 75 + cast % "SECRET" + "step(0.1)")
     assert not lua.eval('shown("mana")')
@@ -233,16 +232,20 @@ def test_commands_and_settings():
     assert lua.eval('shown("range")') and len(lua.eval("PackLeaderDB.positions")) == 0
 
 
-def test_bars_always_visible_during_development():
-    lua = client("target=false", always_show=True)
+def test_bars_only_during_a_fight():
+    lua = client("target=false")
+    cast = 'fire("PLAYER_SWING",2,2); fire("UNIT_SPELLCAST_SUCCEEDED","player","x",14283); step(0.5)'
+    shown = lambda: [k for k in ("range", "shot", "mana", "aggro") if lua.eval(f'shown("{k}")')]  # noqa: E731
     lua.execute("step(0.3)")
-    assert [lua.eval(f'words("{k}")') for k in ("range", "shot", "mana")] == ["Distance: no target", "Auto shot", "5-second rule"]
-    assert all(lua.eval(f'shown("{k}")') for k in ("range", "shot", "mana")) and not lua.eval('shown("warnings")')
-    lua.execute('target=true; fire("PLAYER_SWING",2,2); step(0.5)')
-    assert lua.eval('words("range")') == "8-28 yd" and lua.eval('words("shot")') == "1.5"
-    lua.eval("SlashCmdList.PACKLEADER")("shot")
-    lua.execute("step(0.3)")
-    assert not lua.eval('shown("shot")')
+    assert shown() == []
+    lua.execute("target=true; step(0.3)")
+    assert shown() == ["range"]  # the distance matters before the first shot
+    lua.execute(cast)
+    assert shown() == ["range"]
+    lua.execute("combat=true; step(0.1)")
+    assert shown() == ["range", "shot", "mana"]
+    lua.execute("combat=false; step(0.1)")
+    assert shown() == ["range"]
 
 
 def test_warnings():
@@ -292,17 +295,17 @@ def test_warnings():
 
 
 def test_settings_page():
-    lua = client(always_show=True)
+    lua = client()
     lua.execute("step(0.3)")
     cmd = lua.eval("SlashCmdList.PACKLEADER")
     cmd("")
     assert lua.eval("opened") == 77
     assert len(list(lua.eval("settings").keys())) == 9
-    lua.execute("settings.PackLeader_mana.set(false); step(0.3)")
-    assert not lua.eval('shown("mana")') and not lua.eval("settings.PackLeader_mana.get()")
-    cmd("mana")
+    lua.execute("settings.PackLeader_range.set(false); step(0.3)")
+    assert not lua.eval('shown("range")') and not lua.eval("settings.PackLeader_range.get()")
+    cmd("distance")
     lua.execute("step(0.3)")
-    assert lua.eval('shown("mana")') and lua.eval("settings.PackLeader_mana.get()")
+    assert lua.eval('shown("range")') and lua.eval("settings.PackLeader_range.get()")
     lua.execute("settings.PackLeader_ammo.set(1000); step(6)")
     assert lua.eval("warn")() == "Low ammo: 900"
     lua.execute("settings.PackLeader_ammo.set(0); ammo=0")

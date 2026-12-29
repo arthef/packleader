@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.7.1"
+installed = "0.8.0"
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -112,13 +112,13 @@ def test_checklist():
     version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
     assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
     pack("suggestions", "- 1 unspent talent point")
-    assert all(status(i) is None for i in range(1, 6))
+    assert all(status(i) is None for i in range(1, 8))
     pack("suggestions", "- Tame for Bite (Rank 4): Black Ravager"), pack("aggro", "Someone else has it")
-    assert status(8) == "done" and all(status(i) is None for i in range(1, 8))
-    lua.execute('function UnitExists(u) return u ~= "pet" end tick()')
-    assert status(5) == "done"
+    assert status(7) == "done" and all(status(i) is None for i in range(1, 7))
+    pack("range", "8-28 yd")
+    assert status(2) == "done"
     pack("suggestions", "- Learned Bite (Rank 4): teach it to Rex with Beast Training")
-    assert status(6) == "done"
+    assert status(4) == "done"
     lua.execute("""fire("CHAT_MSG_SYSTEM", "You have learned a new spell: |Hspell:75:0|h[Bite]|h."); fire("CHAT_MSG_SYSTEM", SECRET)
         fire("LEARNED_SPELL_IN_SKILL_LINE", 75)""")
     assert len(lua.eval("PackLeaderProbeDB.runs[1].logs.learned")) == 3
@@ -149,7 +149,7 @@ def test_beast_training_window():
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.7.1",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.8.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None

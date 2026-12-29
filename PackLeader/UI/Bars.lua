@@ -287,17 +287,6 @@ function Bars.showMana(state)
     end
 end
 
-Bars.IDLE = { range = "Distance: no target", shot = "Auto shot", mana = "5-second rule", aggro = "Aggro: no fight" }
-
-function Bars.showIdle(key)
-    local f = Bars[key]
-    if f.band then f.band:Hide() end
-    if f.tint then tint(f, COLORS.gray) end
-    if f.mark then f.mark:Hide() end
-    if f.fill then f.fill:SetValue(0) end
-    f.text:SetText(Bars.IDLE[key])
-end
-
 function Bars.setUnlocked(unlocked)
     stopMoving()
     Bars.warnings.border:SetShown(unlocked)

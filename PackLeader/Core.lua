@@ -5,8 +5,6 @@ local AUTO_SHOT, RANGED_SWING, RANGE_INTERVAL = 75, 2, 0.1
 local WARNING_INTERVAL, FOOD_INTERVAL, SUGGESTION_INTERVAL, DEFAULT_AMMO_LIMIT = 0.25, 1, 1, 200
 -- The game reports wrong ammo and pet data for a moment after a loading screen.
 local LOADING_PAUSE = 5
--- During development the bars stay visible. Set to false for the release.
-PL.ALWAYS_SHOW = true
 
 local Read, Bars = PL.Read, PL.Bars
 local shot, mana = PL.Shot.new(), PL.Mana.new()
@@ -16,9 +14,8 @@ local unlocked, sinceRange, sinceWarnings, sinceFood, readyAt = false, 0, 0, FOO
 local function say(text) print("|cff40bf4dPackLeader|r: " .. text) end
 
 local function display(key, state, draw)
-    local idle = state == nil and PL.ALWAYS_SHOW and Bars.IDLE[key] ~= nil
-    local show = (state ~= nil or idle) and not PL.db.off[key]
-    if show and idle then Bars.showIdle(key) elseif show then draw(state) end
+    local show = state ~= nil and not PL.db.off[key]
+    if show then draw(state) end
     Bars[key]:SetShown(show)
 end
 
@@ -157,8 +154,10 @@ end
 local function update(_, elapsed)
     if unlocked then return end
     local now = GetTime()
-    display("shot", shot:state(now), Bars.showShot)
-    display("mana", mana:state(now), Bars.showMana)
+    -- Only during a fight. The distance bar needs an enemy target instead, so it helps before the first shot.
+    local fighting = Read.inCombat() ~= false
+    display("shot", fighting and shot:state(now) or nil, Bars.showShot)
+    display("mana", fighting and mana:state(now) or nil, Bars.showMana)
     sinceRange = sinceRange + elapsed
     if sinceRange >= RANGE_INTERVAL then
         sinceRange = 0
