@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.2.1"
+installed = "0.3.0"
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -111,16 +111,18 @@ def test_checklist():
     pack, status = lua.eval("pack"), lua.eval("function(i) return PackLeaderProbeDB.checklist.status[i] end")
     version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
     assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
-    pack("range", "8-28 yd"), pack("range", "DEAD ZONE")
-    assert status(1) is None
-    pack("range", "Melee"), pack("mana", "Regenerating")
-    assert status(1) == status(2) == "done"
-    pack("warnings", "Growl is ON in a dungeon\nLow ammo: 150")
-    assert status(3) is None
-    pack("warnings", "Low ammo: 150")
-    assert status(3) == "done" and status(7) is None
-    pack("warnings", None)
-    assert status(7) == "done" and status(6) is None
+    pack("aggro", "Someone else has it")
+    assert status(3) == "done" and status(1) is None and status(2) is None
+    pack("aggro", "Your pet has it"), pack("aggro", "ON YOU"), pack("pet", "Level 29  Happy")
+    assert status(1) == status(2) == status(4) == "done"
+    pack("feed", "No food")
+    assert status(5) == "done" and status(6) is None
+    lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",6991); tick()')
+    assert status(6) is None
+    pack("feed", "12")
+    assert status(6) == "done" and status(7) is None
+    lua.execute("PackLeaderDB={positions={pet={}}}; tick()")
+    assert status(7) == "done"
     row = lua.eval("(function() for _, f in ipairs(frames) do if f.click then return f end end end)()")
     row.click(row)
     assert status(1) == "problem"
@@ -129,7 +131,7 @@ def test_checklist():
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.2.1",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.3.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None

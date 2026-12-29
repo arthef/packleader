@@ -2,16 +2,16 @@
 local _, PL = ...
 
 local AUTO_SHOT, RANGED_SWING, RANGE_INTERVAL = 75, 2, 0.1
-local WARNING_INTERVAL, DEFAULT_AMMO_LIMIT = 0.25, 200
+local WARNING_INTERVAL, FOOD_INTERVAL, DEFAULT_AMMO_LIMIT = 0.25, 1, 200
 -- The game reports wrong ammo and pet data for a moment after a loading screen.
 local LOADING_PAUSE = 5
--- During development the three bars stay visible. Set to false for the release.
+-- During development the bars stay visible. Set to false for the release.
 PL.ALWAYS_SHOW = true
 
 local Read, Bars = PL.Read, PL.Bars
 local shot, mana = PL.Shot.new(), PL.Mana.new()
 local aspect = PL.Aspect.new()
-local unlocked, sinceRange, sinceWarnings, readyAt = false, 0, 0, 0
+local unlocked, sinceRange, sinceWarnings, sinceFood, readyAt = false, 0, 0, FOOD_INTERVAL, 0
 
 local function say(text) print("|cff40bf4dPackLeader|r: " .. text) end
 
@@ -26,6 +26,29 @@ local function updateRange()
     -- An empty table means there is a target but the game gives no range.
     local zone = Read.hasEnemyTarget() and (PL.Range.zone(Read.targetRange()) or {}) or nil
     display("range", zone, Bars.showRange)
+    local holder = zone and PL.Aggro.holder(Read.threat("player"), Read.threat("pet")) or nil
+    display("aggro", holder, Bars.showAggro)
+end
+
+-- The panel holds a protected button: create, show, hide, and set it only out of combat.
+local function updatePet(now, elapsed)
+    local fighting = Read.inCombat() ~= false
+    if not Bars.pet then
+        if fighting then return end
+        Bars.createPet()
+    end
+    local pet = now >= readyAt and Read.pet() or nil
+    if fighting then
+        if Bars.pet:IsShown() then Bars.showPet(pet or { gone = true }, true) end
+        return
+    end
+    sinceFood = sinceFood + elapsed
+    if pet and sinceFood >= FOOD_INTERVAL then
+        sinceFood = 0
+        local food, count = PL.Food.pick(Read.petFood(), pet.level)
+        Bars.setFood(food, count, food and Read.itemIcon(food.item))
+    end
+    display("pet", pet, Bars.showPet)
 end
 
 local function updateWarnings(now)
@@ -57,6 +80,7 @@ local function update(_, elapsed)
     end
     sinceWarnings = sinceWarnings + elapsed
     if sinceWarnings >= WARNING_INTERVAL then
+        updatePet(now, sinceWarnings)
         sinceWarnings = 0
         updateWarnings(now)
     end
@@ -86,13 +110,29 @@ function handlers.PLAYER_DEAD()
 end
 function handlers.PLAYER_ENTERING_WORLD() readyAt = GetTime() + LOADING_PAUSE end
 
-local NAMES = { distance = "range", shot = "shot", mana = "mana", warnings = "warnings" }
+local function setUnlocked(on)
+    unlocked = on
+    Bars.setUnlocked(on)
+end
+
+-- Fires just before a fight locks the pet panel.
+function handlers.PLAYER_REGEN_DISABLED()
+    if not unlocked then return end
+    setUnlocked(false)
+    say("locked, because a fight started.")
+end
+
+local NAMES = {
+    distance = { "range", "distance bar is " }, shot = { "shot", "shot bar is " }, mana = { "mana", "mana bar is " },
+    aggro = { "aggro", "aggro bar is " }, pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
+}
 
 local function command(input)
     local word, value = (input or ""):lower():match("^%s*(%S*)%s*(%S*)")
-    if word == "move" then
-        unlocked = not unlocked
-        Bars.setUnlocked(unlocked)
+    if (word == "move" or word == "reset") and Read.inCombat() ~= false then
+        say("not during a fight.")
+    elseif word == "move" then
+        setUnlocked(not unlocked)
         say(unlocked and "drag the boxes where you want them, then type /packleader move again." or "locked.")
     elseif word == "reset" then
         PL.db.positions = {}
@@ -103,12 +143,12 @@ local function command(input)
         if limit then PL.db.ammoLimit = limit end
         say("the ammo warning starts below " .. PL.db.ammoLimit .. ".")
     elseif NAMES[word] then
-        local key = NAMES[word]
+        local key, label = NAMES[word][1], NAMES[word][2]
         PL.db.off[key] = not PL.db.off[key] or nil
         if unlocked then Bars.setUnlocked(true) end
-        say(word .. (word == "warnings" and " are " or " bar is ") .. (PL.db.off[key] and "off." or "on."))
+        say(label .. (PL.db.off[key] and "off." or "on."))
     else
-        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, warnings.")
+        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, aggro, pet, warnings.")
     end
 end
 
@@ -124,7 +164,8 @@ local function start()
     readyAt = GetTime() + LOADING_PAUSE
     Bars.create()
     -- An unknown event name raises an error on this client, so register safely.
-    for _, name in ipairs({ "PLAYER_SWING", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ENTERING_WORLD" }) do
+    for _, name in ipairs({ "PLAYER_SWING", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ENTERING_WORLD",
+        "PLAYER_REGEN_DISABLED" }) do
         pcall(events.RegisterEvent, events, name)
     end
     events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")

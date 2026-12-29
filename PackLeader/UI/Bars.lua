@@ -11,12 +11,15 @@ local COLORS = {
     gray = { 0.45, 0.45, 0.45 },
 }
 
+Bars.WHITE, Bars.COLORS = WHITE, COLORS
+
 local function texture(parent, layer, color, alpha)
     local t = parent:CreateTexture(nil, layer)
     t:SetTexture(WHITE)
     if color then t:SetVertexColor(color[1], color[2], color[3], alpha or 1) end
     return t
 end
+Bars.texture = texture
 
 local function create(key, label, x, y, width, height)
     local f = CreateFrame("Frame", "PackLeader_" .. key, UIParent)
@@ -46,6 +49,8 @@ local function create(key, label, x, y, width, height)
     Bars[key] = f
     return f
 end
+
+Bars.new = create
 
 local function addFill(f)
     f.fill = CreateFrame("StatusBar", nil, f)
@@ -93,6 +98,9 @@ function Bars.create()
     s.mark:SetSize(2, 16)
 
     addFill(create("mana", "5-second rule", 0, -190, 240, 8))
+    local a = create("aggro", "Aggro", 0, -130, 240, 14)
+    a.tint = texture(a, "BORDER", COLORS.gray, 0.45)
+    a.tint:SetAllPoints()
     -- Warnings are plain large text; the box shows only while moving it.
     local w = create("warnings", "Warnings", 0, 160, 340, 60)
     w.text:SetFontObject("GameFontNormalLarge")
@@ -129,6 +137,18 @@ function Bars.showRange(zone)
     f.text:SetText(look[1]:format(zone.from, zone.to))
 end
 
+local HOLDERS = {
+    you = { "ON YOU", COLORS.red, 1 }, close = { "Careful: you are about to pull", COLORS.amber, 0.8 },
+    pet = { "Your pet has it", COLORS.green, 0.45 }, other = { "Someone else has it", COLORS.blue, 0.6 },
+    unknown = { "?", COLORS.gray, 0.45 },
+}
+
+function Bars.showAggro(holder)
+    local look = HOLDERS[holder]
+    Bars.aggro.tint:SetVertexColor(look[2][1], look[2][2], look[2][3], look[3])
+    Bars.aggro.text:SetText(look[1])
+end
+
 local SHOT_COLORS = { move = COLORS.green, stand = COLORS.red, late = COLORS.amber }
 
 function Bars.showShot(state)
@@ -147,14 +167,12 @@ function Bars.showMana(state)
     end
 end
 
-Bars.IDLE = { range = "Distance: no target", shot = "Auto shot", mana = "5-second rule" }
+Bars.IDLE = { range = "Distance: no target", shot = "Auto shot", mana = "5-second rule", aggro = "Aggro: no fight" }
 
 function Bars.showIdle(key)
     local f = Bars[key]
-    if f.band then
-        f.band:Hide()
-        tint(f, COLORS.gray)
-    end
+    if f.band then f.band:Hide() end
+    if f.tint then tint(f, COLORS.gray) end
     if f.mark then f.mark:Hide() end
     if f.fill then f.fill:SetValue(0) end
     f.text:SetText(Bars.IDLE[key])

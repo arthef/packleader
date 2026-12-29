@@ -32,12 +32,25 @@ function UnitIsDeadOrGhost() return ghost end
 function GetPetActionInfo(i) if i==4 then return "Growl",1,false,false,true,growl,14917 end return "Bite" end
 function GetInventoryItemID() return ammoID end
 function GetInventoryItemCount() return ammo end
+threat, happiness, xp, level, bags = {}, 3, 450, 29, {}
+function UnitThreatSituation(u) return threat[u] end
+function UnitLevel(u) return u=="pet" and level or 30 end
+function GetPetExperience() return xp, 1000 end
+C_PetInfo={GetPetHappiness=function() return happiness, 125, 5 end, CanPetEatItem=function(id) return id>=100 end}
+levels={[100]=5,[101]=25,[102]=35}
+C_Item={GetItemInfo=function(id) return "food","link",1,levels[id] end, GetItemIconByID=function(id) return id end}
+C_Container={GetContainerNumSlots=function(b) return b==0 and 4 or 0 end, GetContainerItemID=function(_, s) return bags[s] and bags[s][1] end,
+  GetContainerItemInfo=function(_, s) return {stackCount=bags[s][2]} end}
+GameTooltip={SetOwner=function() end, SetBagItem=function(_, b, s) tip=b..":"..s end, SetText=function(_, t) tip=t end, Show=function() end, Hide=function() end}
 function warn() step(0.25) return shown("warnings") and words("warnings") or "" end
 UIParent, SlashCmdList = {}, {}
 function print(t) said[#said+1]=t end
+PROTECTED={Show=1,Hide=1,SetShown=1,SetPoint=1,ClearAllPoints=1,SetSize=1,EnableMouse=1,SetAttribute=1,StartMoving=1}
 local function object(name)
   local o = {shown=true, name=name}
   return setmetatable(o, {__index=function(_, k) if k:match("^%l") then return nil end return function(self, a, b, c, d, e)
+    if combat and (name=="PackLeader_pet" or name=="PackLeader_feed") and PROTECTED[k] then error("blocked in combat: "..k) end
+    if k=="SetAttribute" then self.attr=self.attr or {}; self.attr[a]=b end
     if k=="CreateTexture" or k=="CreateFontString" then return object() end
     if k=="GetFrameLevel" then return 1 end
     if k=="Show" then self.shown=true elseif k=="Hide" then self.shown=false
@@ -142,8 +155,9 @@ def test_mana_rule():
 def test_commands_and_settings():
     lua = client()
     cmd = lua.eval("SlashCmdList.PACKLEADER")
+    lua.execute("step(0.3)")
     cmd("move")
-    assert all(lua.eval(f'shown("{k}")') for k in ("range", "shot", "mana", "warnings"))
+    assert all(lua.eval(f'shown("{k}")') for k in ("range", "shot", "mana", "warnings", "aggro", "pet"))
     lua.execute("named.PackLeader_shot:onOnDragStop()")
     assert list(lua.eval("PackLeaderDB.positions.shot").values()) == ["TOP", "TOP", 11, -22]
     cmd("mana")
@@ -219,6 +233,79 @@ def test_hidden_data_gives_no_warning():
     lua = client("combat=true; ammo=SECRET; growl=SECRET; dungeon=SECRET; ammoID=SECRET")
     lua.execute("step(6)")
     assert lua.eval("warn")() == ""
+
+
+def test_aggro():
+    lua = client()
+    lua.execute("step(0.1)")
+    assert not lua.eval('shown("aggro")')
+    look = lua.eval("function(me, p) threat={player=me, pet=p}; step(0.1); return shown('aggro') and words('aggro') end")
+    assert look(0, 3) == "Your pet has it"
+    assert look(1, 3) == "Careful: you are about to pull"
+    assert look(3, 0) == look(2, None) == "ON YOU"
+    assert look(0, 0) == look(0, None) == "Someone else has it"
+    assert look(None, 3) == "Your pet has it"
+    assert look(lua.eval("SECRET"), lua.eval("SECRET")) == "?"
+    lua.execute("pet=false")
+    assert look(3, 3) == "ON YOU" and look(None, 3) is False
+    lua.execute("target=false")
+    assert look(3, 0) is False
+
+
+def test_food_choice():
+    lua = client()
+    run = lua.eval("""function(pet, foods) local t = {}
+        for i, f in ipairs(foods) do t[i] = {bag=0, slot=i, item=f[1], level=f[2], count=f[3]} end
+        local best, n = PL.Food.pick(t, pet); return best and best.slot..":"..n end""")
+    t = lambda text: lua.eval(text)  # noqa: E731
+    assert run(30, t("{}")) is None
+    assert run(30, t("{{1,45,5},{2,25,9},{3,5,20}}")) == "2:9"  # lowest food that is still good
+    assert run(30, t("{{1,5,5},{2,15,9}}")) == "2:9"  # only weak food: the strongest
+    assert run(30, t("{{1,25,20},{1,25,3}}")) == "2:23"  # smallest stack first, all counted
+    assert run(None, t("{{1,0,1}}")) == "1:1"
+
+
+def test_pet_panel():
+    lua = client("bags={{7,1},{100,20},{101,12},{102,5}}")
+    lua.execute("step(0.3)")
+    assert not lua.eval('shown("pet")')  # pet data is wrong right after loading
+    lua.execute("step(5); step(1)")
+    assert lua.eval('shown("pet")') and "Level 29" in lua.eval('words("pet")') and "Happy" in lua.eval('words("pet")')
+    assert lua.eval("named.PackLeader_pet.xp.words") == "XP 45%"
+    feed = lua.eval("function(k) return named.PackLeader_feed.attr[k] end")
+    assert (feed("type"), feed("spell"), feed("target-bag"), feed("target-slot")) == ("spell", 6991, 0, 3)
+    assert lua.eval('words("feed")') == "12"
+    lua.execute("named.PackLeader_feed:onOnEnter()")
+    assert lua.eval("tip") == "0:3"
+    lua.execute("bags={}; level=30; happiness=1; step(1)")
+    assert lua.eval('words("feed")') == "No food" and feed("type") is None and feed("target-slot") is None
+    assert lua.eval("named.PackLeader_pet.xp.words") == "Your level" and "Unhappy" in lua.eval('words("pet")')
+    lua.execute("named.PackLeader_feed:onOnEnter()")
+    assert "No food" in lua.eval("tip")
+    lua.execute("pet=false; step(0.3)")
+    assert not lua.eval('shown("pet")')
+
+
+def test_pet_panel_in_combat():
+    lua = client("bags={{101,12}}")
+    cmd = lua.eval("SlashCmdList.PACKLEADER")
+    lua.execute("step(6); step(1); combat=true; happiness=2; bags={}; step(1)")
+    assert "Content" in lua.eval('words("pet")') and lua.eval('words("feed")') == "12"
+    lua.execute("pet=false; step(1)")
+    assert lua.eval('shown("pet")') and lua.eval('words("pet")') == "No pet"
+    cmd("pet"), cmd("move"), cmd("reset")
+    lua.execute("step(1)")
+    assert "not during a fight" in lua.eval("said[#said]")
+    lua.execute("combat=false; pet=true; step(1)")
+    assert not lua.eval('shown("pet")')  # turned off during the fight, hidden after it
+    cmd("pet"), cmd("move")
+    lua.execute('fire("PLAYER_REGEN_DISABLED"); combat=true; step(1)')
+    assert "Level" in lua.eval('words("pet")')  # moving ends when a fight starts
+    lua = client("combat=true")  # logged in during a fight
+    lua.execute("step(6)")
+    assert lua.eval("named.PackLeader_pet") is None
+    lua.execute("combat=false; step(1)")
+    assert lua.eval('shown("pet")')
 
 
 def test_saved_settings_other_class_and_unknown_event():

@@ -139,3 +139,45 @@ function Read.ammo()
     if item == nil then return 0 end
     return call(GetInventoryItemCount, "player", 0)
 end
+
+-- 0 to 3, false when the unit is not fighting the target, nil when hidden
+function Read.threat(unit)
+    if unit == "pet" and flag(UnitExists, "pet") == false then return false end
+    local ok, v = pcall(UnitThreatSituation, unit, "target")
+    if not ok then return nil end
+    if v == nil then return false end
+    return visible(v)
+end
+
+-- The living hunter pet, or nil.
+function Read.pet()
+    if not flag(UnitExists, "pet") or flag(UnitIsDead, "pet") then return nil end
+    local happiness = call(C_PetInfo.GetPetHappiness)
+    if not happiness then return nil end
+    local ok, xp, xpMax = pcall(GetPetExperience)
+    return {
+        level = call(UnitLevel, "pet"), hunterLevel = call(UnitLevel, "player"), happiness = happiness,
+        xp = ok and visible(xp) or nil, xpMax = ok and visible(xpMax) or nil,
+    }
+end
+
+-- Everything in the bags that the pet eats.
+function Read.petFood()
+    local foods = {}
+    for bag = 0, 4 do
+        for slot = 1, call(C_Container.GetContainerNumSlots, bag) or 0 do
+            local item = call(C_Container.GetContainerItemID, bag, slot)
+            if item and flag(C_PetInfo.CanPetEatItem, item) then
+                local info = call(C_Container.GetContainerItemInfo, bag, slot)
+                local ok, _, _, _, level = pcall(C_Item.GetItemInfo, item)
+                foods[#foods + 1] = {
+                    bag = bag, slot = slot, item = item, level = ok and visible(level) or 0,
+                    count = type(info) == "table" and visible(info.stackCount) or 1,
+                }
+            end
+        end
+    end
+    return foods
+end
+
+function Read.itemIcon(item) return call(C_Item.GetItemIconByID, item) end

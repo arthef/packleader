@@ -38,3 +38,12 @@ Each login or `/reload` starts a new recording and keeps the last five.
 3. Start a fight with Aspect of the Cheetah. A warning appears. Change to Aspect of the Hawk, and it goes away.
 4. In a fight, change to another aspect, such as Monkey. "Aspect of the Hawk is not active" appears.
 5. Type `/packleader ammo 5000`. A low ammo warning appears within a second. Type `/packleader ammo 200` to set it back.
+
+## In-game check (phase 5)
+
+1. Let the pet hold an enemy. The aggro bar is green: "Your pet has it". Pull it to you: red, "ON YOU".
+2. In a group, target an enemy that someone else holds: "Someone else has it".
+3. Compare the pet panel's level, experience, and mood with the pet window.
+4. Without food for the pet, the feed button says "No food". With food, it shows the food and the amount; point at it to see which food.
+5. Click the button outside a fight. The pet eats.
+6. Type `/packleader move`, drag the pet panel, and type it again. This does not work during a fight.

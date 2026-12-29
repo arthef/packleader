@@ -36,4 +36,5 @@ Main source: [forever-addon-kit](https://github.com/Thunderz96/forever-addon-kit
 | Pet | Level, experience, happiness, loyalty, and training points are readable. | Pet panel as planned. |
 | Pet food | No item in the bags counted as food. | Test with food in phase 5. |
 | Mana | The amount is hidden, even out of combat. Casts and their mana costs are readable. The game announces mana changes about every 2 seconds, also during the 5 seconds, and they stop some time after the last cast, probably when mana is full. | Count 5 seconds from the hunter's own casts. Hide the bar when changes stop. |
+| Feeding | The client's own interface code casts Feed Pet (6991) and then uses the bag slot set on the secure button (`target-bag`, `target-slot`). Source: the `forever` branch of [wow-ui-source](https://github.com/Gethe/wow-ui-source), build 71619. | Set the slot out of combat. Not yet tried in the game (T018). |
 | Settings | Saved variables load again after a restart of the interface. | Normal saved settings. |

@@ -3,34 +3,34 @@
 -- It changes nothing in the game. Results are saved when you log out or type /reload.
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
--- saw(bar, text): PackLeader showed this text. fixed(bar, text): it showed it, and it went away.
-local TEST_VERSION = "0.2.1"
-local saw, fixed
+-- saw(bar, text): PackLeader showed this text. sawFood(): the feed button showed an amount.
+local TEST_VERSION = "0.3.0"
+local saw, sawFood
 local TASKS = {
-    { "Distance bar: green in range, red in the dead zone, brown in melee",
-        function() return saw("range", " yd") and saw("range", "DEAD ZONE") and saw("range", "Melee") end },
-    { "5-second bar: blue after a cast that costs mana, then Regenerating",
-        function() return saw("mana", "Regenerating") end },
-    { "Dungeon: Growl on shows a warning, turning it off clears it",
-        function() return fixed("warnings", "Growl is ON") end },
-    { "Leave the dungeon: Growl off shows a warning, turning it on clears it",
-        function() return fixed("warnings", "Growl is still OFF") end },
-    { "Fight in Cheetah: a warning shows, changing to Hawk clears it",
-        function() return fixed("warnings", "Cheetah in combat") end },
-    { "Fight in another aspect, such as Monkey: a Hawk warning shows",
-        function() return saw("warnings", "Hawk is not active") end },
-    { "/packleader ammo 5000 shows a warning, /packleader ammo 200 clears it",
-        function() return fixed("warnings", "ow ammo") end },
+    { "Aggro bar: green while your pet holds the target",
+        function() return saw("aggro", "Your pet has it") end },
+    { "Aggro bar: red ON YOU when the target attacks you",
+        function() return saw("aggro", "ON YOU") end },
+    { "In a group: the aggro bar says when someone else has the target",
+        function() return saw("aggro", "Someone else has it") end },
+    { "Pet panel: level, XP, and mood match your pet window",
+        function() return saw("pet", "Level ") end },
+    { "Without food for your pet, the feed button says No food",
+        function() return saw("feed", "No food") end },
+    { "With food in your bags, the button shows it; click it and your pet eats",
+        function() return sawFood() and saw("cast", "Feed Pet") end },
+    { "/packleader move: drag the pet panel, then type it again",
+        function() return type(PackLeaderDB) == "table" and PackLeaderDB.positions and PackLeaderDB.positions.pet ~= nil end },
 }
 
-local AUTO_SHOT = 75
+local AUTO_SHOT, FEED_PET = 75, 6991
 local ASPECTS = { hawk = 13165, cheetah = 5118, pack = 13159 }
 local MELEE_SPELLS = { wingClip = 2974, raptorStrike = 2973 }
 local MAX_LOG = 400
 
 local db, frame, note, checklist
 local rows = {}
-local texts, shownNow = {}, {} -- what PackLeader has shown so far, and shows now
+local texts = {} -- what PackLeader has shown so far, and Feed Pet casts
 
 local function isSecret(v)
     return type(issecretvalue) == "function" and issecretvalue(v) or false
@@ -199,7 +199,10 @@ local function readFood()
             local id = C_Container.GetContainerItemID(bag, slot)
             if id then
                 local v = try(C_PetInfo.CanPetEatItem, id)
-                if v:find("^true") then foods = foods + 1 end
+                if v:find("^true") then
+                    foods = foods + 1
+                    record("pet.foodItem", tostring(id))
+                end
                 record("pet.canEatItem", v)
             end
         end
@@ -209,10 +212,9 @@ end
 
 -- The bars and warnings that PackLeader shows right now, by name.
 local function readPackLeader()
-    for _, key in ipairs({ "range", "shot", "mana", "warnings" }) do
+    for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "pet", "feed" }) do
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and f.text and f.text:GetText() or ""
-        shownNow[key] = text
         texts[key] = texts[key] or {}
         if text ~= "" then texts[key][text] = true end
     end
@@ -225,8 +227,11 @@ function saw(key, part)
     return false
 end
 
-function fixed(key, part)
-    return saw(key, part) and not (shownNow[key] or ""):find(part, 1, true)
+function sawFood()
+    for text in pairs(texts.feed or {}) do
+        if text:find("^%d+$") then return true end
+    end
+    return false
 end
 
 local LOOK = { done = "|cff40ff40done|r", problem = "|cffff4040problem|r" }
@@ -244,7 +249,7 @@ end
 -- A click changes a line: to do or done -> problem -> to do.
 local function clicked(i)
     checklist.status[i] = checklist.status[i] ~= "problem" and "problem" or nil
-    if not checklist.status[i] then texts, shownNow = {}, {} end
+    if not checklist.status[i] then texts = {} end
     updateWindow()
 end
 
@@ -302,7 +307,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.3.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.4.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -336,6 +341,7 @@ end
 function handlers.UNIT_SPELLCAST_SUCCEEDED(_, _, spellID)
     record("cast.playerSpellID", describe(spellID))
     if isSecret(spellID) then return end
+    if spellID == FEED_PET then texts.cast = { ["Feed Pet"] = true } end
     local cost = try(function()
         local costs = C_Spell.GetSpellPowerCost(spellID)
         if isSecret(costs) then return costs end

@@ -24,13 +24,13 @@
 
 - [x] T012 [US3] Growl, aspect, and ammo logic with tests
 - [x] T013 [US3] Warning display
-- [ ] T014 In-game check of SC-004
+- [x] T014 In-game check of SC-004 (owner, 2026-12-29: "All good", 7 of 7 checks)
 
 ## Phase 5: Aggro indicator and pet panel (US4, US5)
 
-- [ ] T015 [P] [US4] Aggro indicator
-- [ ] T016 [P] [US5] Pet panel with level, experience, and hunger
-- [ ] T017 [US5] Secure feed button
+- [x] T015 [P] [US4] Aggro indicator
+- [x] T016 [P] [US5] Pet panel with level, experience, and hunger
+- [x] T017 [US5] Secure feed button
 - [ ] T018 In-game check of both stories
 
 ## Phase 6: Suggestions (US6)

@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built; the warnings wait for a check in the game. Nothing is released. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game; the aggro indicator and the pet panel are built and wait for a check in the game. Nothing is released. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
@@ -10,7 +10,7 @@ Status: in development. The three bars and the warnings are built; the warnings 
 - **Links:** Repository https://github.com/arthef/packleader (public, MIT license). No download page yet.
 - **Screenshots and assets:** None yet
 
-## Planned features (1 to 5 and 9 are built in the test version)
+## Planned features (1 to 7 and 9 are built in the test version)
 
 1. Target distance bar with the dead zone marked
 2. Auto-shot timer bar with a mark showing how long you can move without missing the shot
