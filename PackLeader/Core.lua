@@ -2,7 +2,7 @@
 local _, PL = ...
 
 local AUTO_SHOT, RANGED_SWING, RANGE_INTERVAL = 75, 2, 0.1
-local WARNING_INTERVAL, FOOD_INTERVAL, DEFAULT_AMMO_LIMIT = 0.25, 1, 200
+local WARNING_INTERVAL, FOOD_INTERVAL, SUGGESTION_INTERVAL, DEFAULT_AMMO_LIMIT = 0.25, 1, 1, 200
 -- The game reports wrong ammo and pet data for a moment after a loading screen.
 local LOADING_PAUSE = 5
 -- During development the bars stay visible. Set to false for the release.
@@ -69,7 +69,7 @@ local function updateWarnings(now)
     display("warnings", list[1] and list, Bars.showWarnings)
 end
 
-local trainerOpen, emptyReads, suggested = false, 0, {}
+local trainerOpen, emptyReads, suggested, nextSuggestions = false, 0, {}, 0
 
 -- Remembers the list in an open Beast Training or hunter trainer window.
 local function rememberTrainer(pet)
@@ -87,6 +87,9 @@ local function rememberTrainer(pet)
 end
 
 local function updateSuggestions(now)
+    -- Outside a fight once a second is enough; a fight hides the window at once.
+    if now < nextSuggestions and Read.inCombat() == false then return end
+    nextSuggestions = now + SUGGESTION_INTERVAL
     local list
     if now >= readyAt and Read.inCombat() == false and not Read.isDead() then
         local pet, name = Read.pet(), Read.petName()
@@ -94,6 +97,7 @@ local function updateSuggestions(now)
         rememberTrainer(pet)
         list = PL.Suggestions.list({
             pet = pet, petPoints = pet and Read.petPoints(), petList = pet and PL.db.petLists[pet.name],
+            petKnown = pet and Read.petKnown(), hunterKnown = Read.hunterKnown(),
             hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList, talentPoints = Read.talentPoints(),
         }, PL.db.dismissed)
     end
@@ -103,7 +107,9 @@ end
 
 local function dismiss()
     if unlocked then return end
-    for _, s in ipairs(suggested) do PL.db.dismissed[s.id] = true end
+    for _, s in ipairs(suggested) do
+        for _, id in ipairs(s.ids) do PL.db.dismissed[id] = true end
+    end
     Bars.suggestions:Hide()
     say("closed. Suggestions come back when there is something new.")
 end

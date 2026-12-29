@@ -4,7 +4,7 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.5.0"
+local TEST_VERSION = "0.5.1"
 local saw
 local shownNow = {} -- what PackLeader shows now
 local TASKS = {

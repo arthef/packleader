@@ -236,3 +236,35 @@ function Read.talentPoints()
 end
 
 function Read.hunterLevel() return call(UnitLevel, "player") end
+
+-- Adds the spells in these spell book slots to known: name = highest rank number.
+local function addKnown(known, bank, first, last)
+    for slot = first, last do
+        local kind = call(C_SpellBook.GetSpellBookItemType, slot, bank)
+        local ok, name, rank = pcall(C_SpellBook.GetSpellBookItemName, slot, bank)
+        name = ok and visible(name)
+        if name and kind ~= Enum.SpellBookItemType.FutureSpell then
+            known[name] = math.max(known[name] or 0, PL.Suggestions.rankNumber(visible(rank)))
+        end
+    end
+end
+
+function Read.petKnown()
+    local count = call(C_SpellBook.HasPetSpells)
+    if not count then return nil end
+    local known = {}
+    addKnown(known, Enum.SpellBookSpellBank.Pet, 1, count)
+    return known
+end
+
+function Read.hunterKnown()
+    local lines = call(C_SpellBook.GetNumSpellBookSkillLines)
+    if not lines then return nil end
+    local known = {}
+    for i = 1, lines do
+        local line = call(C_SpellBook.GetSpellBookSkillLineInfo, i)
+        local first, count = line and visible(line.itemIndexOffset), line and visible(line.numSpellBookItems)
+        if first and count then addKnown(known, Enum.SpellBookSpellBank.Player, first + 1, first + count) end
+    end
+    return next(known) and known or nil
+end

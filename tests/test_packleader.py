@@ -60,6 +60,13 @@ function GetNumTrainerServices() return #services end
 function GetTrainerServiceInfo(i) local s=services[i]; return s[1], s[3], 1, s[4], s[2] end
 function GetTrainerServiceCost(i) return services[i][5] end
 names[3044]="Arcane Shot"
+Enum={SpellBookSpellBank={Player=0,Pet=1},SpellBookItemType={Spell=1,FutureSpell=2}}
+petBook, book = {{"Growl","Rank 3"},{"Stay",""}}, {{"Arcane Shot","Rank 2"},{"Volley","Rank 1",2}}
+C_SpellBook.HasPetSpells=function() return petBook and #petBook, "PET" end
+C_SpellBook.GetNumSpellBookSkillLines=function() return 1 end
+C_SpellBook.GetSpellBookSkillLineInfo=function() return {itemIndexOffset=0, numSpellBookItems=#book} end
+C_SpellBook.GetSpellBookItemName=function(i, bank) local e=(bank==1 and petBook or book)[i]; return e[1], e[2] end
+C_SpellBook.GetSpellBookItemType=function(i, bank) return (bank==1 and petBook or book)[i][3] or 1 end
 function warn() step(0.25) return shown("warnings") and words("warnings") or "" end
 UIParent, SlashCmdList = {GetCenter=function() return 500, 400 end}, {}
 plate = nil
@@ -303,7 +310,7 @@ def test_sign_over_the_enemy():
 
 def test_suggestions():
     lua = client()
-    text = lua.eval("""function() step(0.25); return shown("suggestions") and words("suggestions") end""")
+    text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
     assert text() is False  # not right after loading
     lua.execute("step(6)")
     assert text() == "- Visit a hunter trainer once to get told about new spells"
@@ -330,9 +337,17 @@ def test_suggestions():
     assert text() == "- Rex can learn: Bite (Rank 4)"  # Dash costs too much, Claw needs a higher level
     lua.execute('fire("TRAINER_CLOSED"); services={}; level=32')
     assert "Bite (Rank 4), Claw (Rank 5)" in text()
+    lua.execute('petBook[3]={"Bite","Rank 4"}')
+    assert text() == "- Rex can learn: Claw (Rank 5)"  # learned, seen in the spell book
+    lua.execute('petBook[3][2]=""')
+    assert text() == "- Rex can learn: Claw (Rank 5)"  # its rank is still loading: no claim
+    lua.execute("petBook[3]=nil")
+    text()
     # closing hides these until there is something new
     lua.execute("PL.Bars.suggestions.close:onOnClick()")
     assert text() is False
+    lua.execute('petBook[3]={"Bite","Rank 4"}')
+    assert text() is False  # Claw was closed before, so it stays away
     lua.execute("talents=1")
     assert text() == "- 1 unspent talent point"
     lua.execute("combat=true")
@@ -344,9 +359,28 @@ def test_suggestions():
     # the last ability was learned and the list hides what is known
     lua = client('PackLeaderDB={petLists={Rex={{name="Bite",rank="",level=1,cost=0}}},trainerList={}}; trainer=3')
     lua.execute('step(6); fire("TRAINER_SHOW")')
-    text = lua.eval("""function() step(0.25); return shown("suggestions") end""")
+    text = lua.eval("""function() step(1); return shown("suggestions") end""")
     text(), text()
     assert not text()
+
+
+def test_real_beast_training_list():
+    """The list recorded in the game on 2026-12-29: every rank counts as available."""
+    lua = client("points=135; used=51; level=27; trainer=3; PackLeaderDB={trainerList={}}")
+    rows = """Great Stamina,1,1,5;Growl,1,1,0;Natural Armor,1,1,1;Bite,8,2,0;Claw,8,2,4;Growl,10,2,0;Great Stamina,12,2,10;
+        Natural Armor,12,2,5;Claw,16,3,0;Great Stamina,18,3,15;Natural Armor,18,3,10;Growl,20,3,0;Great Stamina,24,4,0;
+        Natural Armor,24,4,0;Great Stamina,30,5,25;Growl,30,4,0;Natural Armor,30,5,10"""
+    add = lua.eval("function(n, l, r, c) services[#services+1]={n, 'Rank '..r, 'available', l, c} end")
+    for row in rows.split(";"):
+        name, level, rank, cost = row.strip().split(",")
+        add(name, int(level), int(rank), int(cost))
+    lua.execute("""petBook={{"Attack",""},{"Bite","Rank 2"},{"Claw","Rank 3"},{"Great Stamina","Rank 4"},{"Growl","Rank 3"},
+        {"Natural Armor","Rank 4"}}; step(6); fire("TRAINER_SHOW"); step(1); step(1)""")
+    assert not lua.eval('shown("suggestions")')
+    lua.execute("level=30; step(1)")
+    assert lua.eval('words("suggestions")') == "- Rex can learn: Great Stamina (Rank 5), Growl (Rank 4), Natural Armor (Rank 5)"
+    lua.execute("petBook=nil; step(1)")
+    assert not lua.eval('shown("suggestions")')
 
 
 def test_suggestions_with_hidden_data():
