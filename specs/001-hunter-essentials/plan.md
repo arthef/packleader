@@ -43,7 +43,7 @@ PackLeader/                 # the add-on (from phase 3)
 ├── PackLeader.toc
 ├── Core.lua                # start-up, settings, events
 ├── Readers.lua             # safe access to game data
-├── Logic/                  # range, shot timer, warnings, pet, suggestions (testable)
+├── Logic/                  # range, shot timer, mana rule, and later warnings, pet, suggestions (testable)
 └── UI/                     # bars, warnings, pet panel, suggestion window, settings
 tools/PackLeaderProbe/      # test add-on for phase 2, not released
 tests/                      # runs without the game

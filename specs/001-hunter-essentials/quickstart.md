@@ -2,7 +2,7 @@
 
 ## Outside the game
 
-`pip install lupa`, then `python3 tests/test_probe.py`. Every line starts with `ok`.
+`pip install lupa`, then `python3 tests/test_probe.py` and `python3 tests/test_packleader.py`. Every line starts with `ok`.
 
 ## In-game check (phase 2)
 
@@ -18,3 +18,11 @@
 10. Type `/reload`. Results are in `WTF/Account/<account>/SavedVariables/PackLeaderProbe.lua`.
 
 Each login or `/reload` starts a new recording and keeps the last five.
+
+## In-game check (phase 3)
+
+1. Copy `PackLeader` to `_forever_/Interface/AddOns/` and enable it.
+2. Target an enemy and walk from far away until you touch it. The distance bar shows too far, a distance band, DEAD ZONE, and Melee.
+3. Auto-shoot. The bar fills until each shot. Move only while it is green, then stand still while it is red. Shots should not be late.
+4. Cast a spell that costs mana. The mana bar counts 5 seconds, then says Regenerating, and hides when mana is full.
+5. Type `/packleader move`, drag the bars, type it again, then `/reload`. The bars stay where you put them.

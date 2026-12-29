@@ -1,6 +1,6 @@
 # Research: Hunter Essentials
 
-Status: leads from public sources. The in-game check (phase 2) confirms or corrects each one.
+Status: checked in the game on 2026-12-29 (client 1.60.1 build 71619, level 30 hunter, open world and one dungeon). The table holds the first decisions; the findings below win where they differ.
 Main source: [forever-addon-kit](https://github.com/Thunderz96/forever-addon-kit) (beta measurements, September 2026). Others: [Secret Values](https://warcraft.wiki.gg/wiki/Secret_Values) and [restrictions overview](https://wowforevertierlist.com/addons/restrictions). The live client is 1.60.1 build 71619, interface 16001.
 
 | Feature | Decision | Rationale | Alternatives | Confirm in game |
@@ -21,3 +21,19 @@ Main source: [forever-addon-kit](https://github.com/Thunderz96/forever-addon-kit
 - Test a value with `issecretvalue` before comparing or calculating.
 - Register events that may not exist through `pcall`.
 - Never change secure buttons in combat.
+
+## Findings from the game, 2026-12-29
+
+| Topic | Finding | Effect on the design |
+|---|---|---|
+| Range | Auto Shot, Wing Clip, and interact distance checks are readable in combat, in the world and in a dungeon. Raptor Strike always answers "in range". | Zones come from Auto Shot, Wing Clip, and interact distance. |
+| Auto shot | `PLAYER_SWING` type 2 arrives with every auto shot, with the cycle length. Some shots came up to 0.3 seconds later than that length, mostly when another shot was cast in between. | The bar fills over the event's length, then waits at full until the next shot. |
+| Movement | Movement speed is hidden in combat. The recording cannot show how moving delays a shot. | The mark sits 0.5 seconds before the shot, a value taken from other add-ons. Check it in the game (T011). |
+| Aspects | Auras cannot be read in combat; a lookup answers "not active" even when an aspect is active. Own casts are readable. Hawk rank 2 has spell id 14319. | Remember the last aspect seen before combat, then follow own casts. Match aspects by name. An aspect canceled by hand in combat can be missed. |
+| Growl | Autocast state is readable everywhere. Switching it off was not captured. | Test the switch in phase 4. |
+| Ammo | Count is readable everywhere. It reads 1 or 0 for a moment after a loading screen. | Ignore the first seconds after loading. |
+| Aggro | Threat state of player and pet is readable in combat. The target's target is hidden in dungeon combat. | Use threat state only. |
+| Pet | Level, experience, happiness, loyalty, and training points are readable. | Pet panel as planned. |
+| Pet food | No item in the bags counted as food. | Test with food in phase 5. |
+| Mana | The amount is hidden, even out of combat. Casts and their mana costs are readable. The game announces mana changes about every 2 seconds, also during the 5 seconds, and they stop some time after the last cast, probably when mana is full. | Count 5 seconds from the hunter's own casts. Hide the bar when changes stop. |
+| Settings | Saved variables load again after a restart of the interface. | Normal saved settings. |

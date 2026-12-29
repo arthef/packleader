@@ -117,7 +117,7 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 
 1. **Given** the hunter casts a spell that costs mana, **When** the cast succeeds, **Then** the bar starts a 5-second countdown.
 2. **Given** the countdown is running, **When** the hunter uses mana again, **Then** the countdown restarts.
-3. **Given** 5 seconds have passed without using mana, **When** mana is not full, **Then** the bar shows that mana is regenerating.
+3. **Given** 5 seconds have passed without using mana, **When** the game still announces mana changes, **Then** the bar shows that mana is regenerating. The amount of mana is hidden from add-ons.
 4. **Given** mana is full, **When** no countdown is running, **Then** the bar is hidden.
 
 ### Edge Cases
@@ -126,6 +126,7 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 - The hunter has no pet, a dead pet, or a dismissed pet: pet elements and Growl warnings are hidden.
 - The hunter is below the level at which pets, aspects, or Growl are learned: related elements stay hidden.
 - The pet is at the hunter's level and cannot gain experience: the experience bar shows that instead of an empty bar.
+- The hunter cancels an aspect by hand during combat: the game does not tell add-ons, so the warning can be wrong until combat ends or an aspect is cast.
 - The game cannot tell melee range from the dead zone: the bar shows both as "too close to shoot".
 
 ## Requirements *(mandatory)*
@@ -164,7 +165,7 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 
 ## Assumptions
 
-- WoW Forever limits what add-ons can read. Third-party sources report that exact target distance is not available, and that aura details and enemy data can be hidden in combat. Range zones, auto-shot timing, and aspect badges are already offered by published Forever add-ons, so these features are expected to be possible. Each one is checked in the game before it is built.
+- WoW Forever limits what add-ons can read. Third-party sources report that exact target distance is not available, and that aura details and enemy data can be hidden in combat. Range zones, auto-shot timing, and aspect badges are already offered by published Forever add-ons, so these features are expected to be possible. Checked in the game on 2026-12-29; see [research.md](./research.md).
 - "Dungeon" also covers raids. Growl warnings elsewhere appear only when the hunter has a pet that knows Growl.
 - The ammo default of 200 is an initial guess for the owner to adjust.
 - Rotation advice, damage meters, and automatic actions are out of scope.

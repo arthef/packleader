@@ -1,6 +1,6 @@
 # Website brief
 
-Status: pre-development. Nothing is released. Items marked "To be decided" wait for the owner.
+Status: in development. The first three bars are built and wait for a check in the game. Nothing is released. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
@@ -10,7 +10,7 @@ Status: pre-development. Nothing is released. Items marked "To be decided" wait 
 - **Links:** Repository https://github.com/arthef/packleader (public, MIT license). No download page yet.
 - **Screenshots and assets:** None yet
 
-## Planned features (requested, not built)
+## Planned features (1, 2, and 9 are built in the test version)
 
 1. Target distance bar with the dead zone marked
 2. Auto-shot timer bar with a mark showing how long you can move without missing the shot

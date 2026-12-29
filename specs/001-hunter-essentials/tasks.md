@@ -7,17 +7,17 @@
 - [x] T001 Write plan, research, data model, and quickstart in specs/001-hunter-essentials/
 - [x] T002 Build the test add-on in tools/PackLeaderProbe/
 - [x] T003 Test it against a fake game client in tests/test_probe.py
-- [ ] T004 Run it in the game (owner)
-- [ ] T005 Record findings in research.md and adjust spec.md where the game does not allow something
+- [x] T004 Run it in the game (owner)
+- [x] T005 Record findings in research.md and adjust spec.md where the game does not allow something
 
 ## Phase 3: Distance bar and auto-shot timer (US1, US2, US7)
 
-- [ ] T006 Create PackLeader/ with Core.lua, Readers.lua, and settings storage; inactive for other classes
-- [ ] T007 [P] [US1] Range zone logic with tests
-- [ ] T008 [P] [US2] Shot cycle logic with tests
-- [ ] T009 [US1] Distance bar display
-- [ ] T010 [US2] Auto-shot bar display with movement mark
-- [ ] T024 [US7] 5-second mana rule logic with tests, and its bar
+- [x] T006 Create PackLeader/ with Core.lua, Readers.lua, and settings storage; inactive for other classes
+- [x] T007 [P] [US1] Range zone logic with tests
+- [x] T008 [P] [US2] Shot cycle logic with tests
+- [x] T009 [US1] Distance bar display
+- [x] T010 [US2] Auto-shot bar display with movement mark
+- [x] T024 [US7] 5-second mana rule logic with tests, and its bar
 - [ ] T011 In-game check of SC-002 and SC-003
 
 ## Phase 4: Warnings (US3)
