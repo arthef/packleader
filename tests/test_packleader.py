@@ -383,6 +383,22 @@ def test_real_beast_training_list():
     assert not lua.eval('shown("suggestions")')
 
 
+def test_real_pet_trainer_list():
+    """Part of the list recorded in the game on 2026-12-29, for a level 30 hunter."""
+    lua = client("PackLeaderDB={trainerList={},petLists={Rex={}}}")
+    lua.execute("""services={{"Arcane Resistance","Rank 1","available",20,440},{"Arcane Resistance","Rank 2","unavailable",30,1600},
+        {"Great Stamina","Rank 6","unavailable",36,2800},{"Growl","Rank 5","unavailable",40,3600}}
+        step(6); fire("TRAINER_SHOW"); step(1)""")
+    assert lua.eval('words("suggestions")') == "- New at the pet trainer: Arcane Resistance (Rank 1)"
+    # learned: the game leaves it out and offers the next rank
+    lua.execute('table.remove(services, 1); services[1][3]="available"; step(1)')
+    assert lua.eval('words("suggestions")') == "- New at the pet trainer: Arcane Resistance (Rank 2)"
+    lua.execute('table.remove(services, 1); step(1); fire("TRAINER_CLOSED"); services={}; step(1)')
+    assert not lua.eval('shown("suggestions")')
+    lua.execute("function UnitLevel(u) return u=='pet' and level or 36 end step(1)")
+    assert lua.eval('words("suggestions")') == "- New at the pet trainer: Great Stamina (Rank 6)"
+
+
 def test_suggestions_with_hidden_data():
     lua = client("points=SECRET; petName=SECRET; trainer=SECRET; services={{SECRET,SECRET,SECRET,SECRET,SECRET}}")
     lua.execute('C_ClassTalents.HasUnspentTalentPoints=function() return SECRET, SECRET, SECRET end; fire("TRAINER_SHOW"); step(6); step(1)')

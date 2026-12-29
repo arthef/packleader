@@ -81,6 +81,8 @@ local function rememberTrainer(pet)
     if emptyReads == 1 then return end
     if kind == "hunter" then
         PL.db.trainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
+    elseif kind == "petTrainer" then
+        PL.db.petTrainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
     elseif pet then
         PL.db.petLists[pet.name] = PL.Suggestions.remember(raw, pet.level, Read.petPoints())
     end
@@ -98,7 +100,8 @@ local function updateSuggestions(now)
         list = PL.Suggestions.list({
             pet = pet, petPoints = pet and Read.petPoints(), petList = pet and PL.db.petLists[pet.name],
             petKnown = pet and Read.petKnown(), hunterKnown = Read.hunterKnown(),
-            hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList, talentPoints = Read.talentPoints(),
+            hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList,
+            petTrainerList = PL.db.petTrainerList, talentPoints = Read.talentPoints(),
         }, PL.db.dismissed)
     end
     suggested = list or {}

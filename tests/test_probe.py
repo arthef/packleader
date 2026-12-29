@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.5.1"
+installed = "0.5.2"
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -111,13 +111,10 @@ def test_checklist():
     pack, status = lua.eval("pack"), lua.eval("function(i) return PackLeaderProbeDB.checklist.status[i] end")
     version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
     assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
-    assert all(status(i) is None for i in range(1, 7))
-    pack("suggestions", "- Visit a hunter trainer once to get told about new spells"), pack("aggro", "Someone else has it")
-    assert status(1) == status(6) == "done" and status(2) is None and status(3) is None and status(5) is None
-    lua.execute("PackLeaderDB={dismissed={}}; tick()")
-    assert status(5) is None
-    lua.execute('PackLeaderDB.dismissed["talents 1"]=true; tick()')
-    assert status(5) == "done" and status(4) is None
+    pack("suggestions", "- 1 unspent talent point")
+    assert all(status(i) is None for i in range(1, 4))
+    pack("suggestions", "- New at the pet trainer: Growl (Rank 5)"), pack("aggro", "Someone else has it")
+    assert status(2) == status(3) == "done" and status(1) is None
     row = lua.eval("(function() for _, f in ipairs(frames) do if f.click then return f end end end)()")
     row.click(row)
     assert status(1) == "problem"
@@ -126,7 +123,7 @@ def test_checklist():
 
 
 def test_beast_training_window():
-    lua = start("""ClassTrainerFrame={IsShown=function() return true end}; Enum={TrainerType={Pet=3},SpellBookSpellBank={Pet=1}}
+    lua = start("""function UnitName() return "Rex" end ClassTrainerFrame={IsShown=function() return true end}; Enum={TrainerType={Pet=3},SpellBookSpellBank={Pet=1}}
       C_Trainer={GetTrainerType=function() return 3 end}; C_PetInfo.GetPetTrainingPoints=function() return 100, points or 40 end
       function GetNumTrainerServices() return 2 end
       function GetTrainerServiceTypeFilter() return true end
@@ -136,17 +133,14 @@ def test_beast_training_window():
       C_SpellBook={HasPetSpells=function() return 1, "PET" end, GetSpellBookItemName=function() return "Growl", "Rank 3" end}""")
     lua.execute("tick(); points=50; tick()")
     run = lua.eval("PackLeaderProbeDB.runs[1]")
-    assert run.trainers["3"].key == "3/2/100, 50"
-    assert run.trainers["3"].services[2] == "Bite, available, 1, 16, Rank 2 | cost 5 | needs nil"
-    assert run.trainers["3"].petSpells[1] == "Growl, Rank 3"
-    assert lua.eval("PackLeaderProbeDB.checklist.status[2]") == "done"
-    lua.execute("C_Trainer.GetTrainerType=function() return 0 end; tick()")
-    assert lua.eval("PackLeaderProbeDB.checklist.status[3]") == "done"
+    assert run.trainers["3/Rex"].key == "3/2/100, 50"
+    assert run.trainers["3/Rex"].services[2] == "Bite, available, 1, 16, Rank 2 | cost 5 | needs nil"
+    assert run.trainers["3/Rex"].petSpells[1] == "Growl, Rank 3"
     assert "probe.failure" not in list(run.results.keys())
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.5.1",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.5.2",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None

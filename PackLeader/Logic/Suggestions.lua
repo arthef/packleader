@@ -57,7 +57,7 @@ local function join(names)
     return table.concat(shown, ", ") .. (more > 0 and " and " .. more .. " more" or "")
 end
 
--- s: pet { name, level }, petPoints, petList, petKnown, hunterLevel, trainerList, hunterKnown,
+-- s: pet { name, level }, petPoints, petList, petKnown, hunterLevel, trainerList, hunterKnown, petTrainerList,
 -- talentPoints. The known lists are spells by name with their highest rank, nil when hidden.
 -- Returns { ids, text } entries. An entry stays away while all of its ids are dismissed, so
 -- learning one of two dismissed abilities does not bring back the other.
@@ -92,6 +92,11 @@ function Suggestions.list(s, dismissed)
         end
     else
         suggest("visit", { "" }, "Visit a hunter trainer once to get told about new spells")
+    end
+    if s.petTrainerList then
+        -- No spell book shows what was learned here; the list itself leaves that out.
+        local names = learnable(s.petTrainerList, {}, s.hunterLevel)
+        if names[1] then suggest("pet trainer ", names, "New at the pet trainer: " .. join(names)) end
     end
     return out
 end

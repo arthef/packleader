@@ -54,5 +54,5 @@ Each login or `/reload` starts a new recording and keeps the last five.
 1. Outside a fight, a small Suggestions window shows below the pet panel when there is something to suggest.
 2. Cast Beast Training with your pet out. The window lists the abilities the pet can learn at its level with its free training points.
 3. Visit a hunter trainer. The window lists the spells you can learn now, and later the ones for each new level.
-4. Compare both lists with the game's own windows.
+4. Visit a pet trainer. The window lists what is new there. Compare all lists with the game's own windows.
 5. Close the window with the X. It stays away until there is something new.

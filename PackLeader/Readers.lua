@@ -187,26 +187,30 @@ function Read.targetPlate()
     return C_NamePlate and call(C_NamePlate.GetNamePlateForUnit, "target") or nil
 end
 
-local PET_TRAINER, CLASS_TRAINER = 3, 0
--- A class trainer that lists one of these is a hunter trainer: Raptor Strike, Hunter's Mark,
+local BEAST_TRAINING, TRAINER = 3, 0
+-- A trainer that lists one of these is a hunter trainer: Raptor Strike, Hunter's Mark,
 -- Arcane Shot, Serpent Sting, Aspect of the Hawk, Multi-Shot, Mend Pet.
 local HUNTER_SPELLS = { 2973, 1130, 3044, 1978, 13165, 2643, 136 }
 
--- What the open trainer window lists: "pet" or "hunter" and the abilities, or nil.
+-- What the open window lists, and which one it is: "pet" (Beast Training), "hunter" (hunter
+-- trainer), or "petTrainer" (recognized by abilities that the pet has). nil for other trainers.
 function Read.trainerList()
     local kind, count = call(C_Trainer and C_Trainer.GetTrainerType), call(GetNumTrainerServices)
-    if (kind ~= PET_TRAINER and kind ~= CLASS_TRAINER) or not count then return nil end
+    if (kind ~= BEAST_TRAINING and kind ~= TRAINER) or not count then return nil end
     local isHunter = {}
     for _, id in ipairs(HUNTER_SPELLS) do
         local name = call(C_Spell.GetSpellName, id)
         if name then isHunter[name] = true end
     end
-    local list, found = {}, false
+    local isPets = kind == TRAINER and Read.petKnown() or {}
+    local growl = call(C_Spell.GetSpellName, GROWL)
+    if growl then isPets[growl] = 0 end
+    local list, hunter, petTrainer = {}, false, false
     for i = 1, count do
         local ok, name, state, _, level, rank = pcall(GetTrainerServiceInfo, i)
         name, state = ok and visible(name), visible(state)
         if not name then return nil end -- names still loading; ask again
-        found = found or isHunter[name]
+        hunter, petTrainer = hunter or isHunter[name], petTrainer or isPets[name]
         if state == "available" or state == "unavailable" or state == "used" then
             list[#list + 1] = {
                 name = name, rank = visible(rank), level = visible(level) or 0, kind = state,
@@ -214,8 +218,9 @@ function Read.trainerList()
             }
         end
     end
-    if kind == PET_TRAINER then return "pet", list end
-    if found then return "hunter", list end
+    if kind == BEAST_TRAINING then return "pet", list end
+    if hunter then return "hunter", list end
+    if petTrainer then return "petTrainer", list end
     return nil
 end
 
