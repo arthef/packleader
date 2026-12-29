@@ -1,4 +1,4 @@
--- The three bars. Each one is a movable box with a border, a fill and a text.
+-- The bars and the warning text. Each one is a movable box.
 local _, PL = ...
 
 local Bars = { list = {} }
@@ -33,6 +33,7 @@ local function create(key, label, x, y, width, height)
     local border = texture(f, "BACKGROUND", { 0, 0, 0 }, 0.8)
     border:SetPoint("TOPLEFT", -1, 1)
     border:SetPoint("BOTTOMRIGHT", 1, -1)
+    f.border = border
     -- Text sits on its own frame so that it stays above the bar.
     f.top = CreateFrame("Frame", nil, f)
     f.top:SetAllPoints()
@@ -91,8 +92,15 @@ function Bars.create()
     s.mark:SetSize(2, 16)
 
     addFill(create("mana", "5-second rule", 0, -190, 240, 8))
+    -- Warnings are plain large text; the box shows only while moving it.
+    local w = create("warnings", "Warnings", 0, 160, 340, 60)
+    w.text:SetFontObject("GameFontNormalLarge")
+    w.text:SetTextColor(1, 0.3, 0.2)
+    w.border:Hide()
     for _, f in ipairs(Bars.list) do Bars.place(f) end
 end
+
+function Bars.showWarnings(list) Bars.warnings.text:SetText(table.concat(list, "\n")) end
 
 local ZONES = {
     melee = { "Melee", COLORS.amber }, dead = { "DEAD ZONE", COLORS.red },
@@ -102,7 +110,7 @@ local ZONES = {
 
 function Bars.showRange(zone)
     local f = Bars.range
-    if not zone then
+    if not zone.name then
         f.band:Hide()
         f.text:SetText("?")
         return
@@ -122,6 +130,7 @@ function Bars.showShot(state)
     local f = Bars.shot
     f.mark:ClearAllPoints()
     f.mark:SetPoint("CENTER", f, "LEFT", state.mark * 240, 0)
+    f.mark:Show()
     fill(f, state.progress, SHOT_COLORS[state.phase], state.remaining > 0 and ("%.1f"):format(state.remaining) or "")
 end
 
@@ -133,7 +142,18 @@ function Bars.showMana(state)
     end
 end
 
+Bars.IDLE = { range = "Distance: no target", shot = "Auto shot", mana = "5-second rule" }
+
+function Bars.showIdle(key)
+    local f = Bars[key]
+    if f.band then f.band:Hide() end
+    if f.mark then f.mark:Hide() end
+    if f.fill then f.fill:SetValue(0) end
+    f.text:SetText(Bars.IDLE[key])
+end
+
 function Bars.setUnlocked(unlocked)
+    Bars.warnings.border:SetShown(unlocked)
     for _, f in ipairs(Bars.list) do
         f:EnableMouse(unlocked)
         if unlocked then

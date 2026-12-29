@@ -58,3 +58,84 @@ function Read.manaCost(spellID)
     end
     return 0
 end
+
+function Read.inCombat() return flag(InCombatLockdown) end
+function Read.isDead() return flag(UnitIsDeadOrGhost, "player") end
+
+-- true in a dungeon or raid, false elsewhere, nil when unknown
+function Read.inDungeon()
+    local ok, inside, kind = pcall(IsInInstance)
+    if not ok or visible(inside) == nil then return nil end
+    kind = visible(kind)
+    if inside and kind == nil then return nil end
+    return (inside and (kind == "party" or kind == "raid")) and true or false
+end
+
+-- Aspects are matched by name, because each rank has its own spell id.
+local ASPECT_IDS = { hawk = 13165, cheetah = 5118, pack = 13159, monkey = 13163, beast = 13161, wild = 20043 }
+local HAWK_RANKS = { 13165, 14318, 14319, 14320, 14321, 14322, 25296 }
+local GROWL = 2649
+local aspectByName
+
+local function aspectKey(name)
+    if type(name) ~= "string" then return nil end
+    if not aspectByName or not next(aspectByName) then
+        aspectByName = {}
+        for key, id in pairs(ASPECT_IDS) do
+            local known = call(C_Spell.GetSpellName, id)
+            if known then aspectByName[known] = key end
+        end
+    end
+    return aspectByName[name]
+end
+
+function Read.aspectOfSpell(spellID)
+    if visible(spellID) == nil then return nil end
+    return aspectKey(call(C_Spell.GetSpellName, spellID))
+end
+
+-- The active aspect, "none", or nil when buffs cannot be read (in combat).
+function Read.activeAspect()
+    if flag(C_Secrets and C_Secrets.ShouldAurasBeSecret) or Read.inCombat() then return nil end
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok or (aura ~= nil and visible(aura) == nil) then return nil end
+        if aura == nil then return "none" end
+        local key = aspectKey(visible(aura.name))
+        -- Another hunter's Aspect of the Pack is not ours to turn off.
+        local source = visible(aura.sourceUnit)
+        if key and (source == nil or source == "player") then return key end
+    end
+    return "none"
+end
+
+function Read.knowsHawk()
+    local known = C_SpellBook and C_SpellBook.IsSpellKnown or IsPlayerSpell
+    for _, id in ipairs(HAWK_RANKS) do
+        if flag(known, id) then return true end
+    end
+    return false
+end
+
+-- true or false for Growl's autocast, nil without a pet that has Growl
+function Read.growlAutocast()
+    if not flag(UnitExists, "pet") or flag(UnitIsDead, "pet") then return nil end
+    local growl = call(C_Spell.GetSpellName, GROWL)
+    if not growl then return nil end
+    for slot = 1, 10 do
+        local ok, name, _, _, _, allowed, enabled = pcall(GetPetActionInfo, slot)
+        if ok and visible(name) == growl then
+            if not visible(allowed) then return nil end
+            return visible(enabled) and true or false
+        end
+    end
+    return nil
+end
+
+-- Arrows or bullets left. An empty ammo slot counts as 0.
+function Read.ammo()
+    local ok, item = pcall(GetInventoryItemID, "player", 0)
+    if not ok or (item ~= nil and visible(item) == nil) then return nil end
+    if item == nil then return 0 end
+    return call(GetInventoryItemCount, "player", 0)
+end

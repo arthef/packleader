@@ -2,12 +2,14 @@
 ## Title: PackLeader
 ## Notes: Every hunter essential, no bloat.
 ## Author: arthef
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariablesPerCharacter: PackLeaderDB
 
 Readers.lua
 Logic\Range.lua
 Logic\Shot.lua
 Logic\Mana.lua
+Logic\Aspect.lua
+Logic\Warnings.lua
 UI\Bars.lua
 Core.lua

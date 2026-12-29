@@ -18,12 +18,12 @@
 - [x] T009 [US1] Distance bar display
 - [x] T010 [US2] Auto-shot bar display with movement mark
 - [x] T024 [US7] 5-second mana rule logic with tests, and its bar
-- [ ] T011 In-game check of SC-002 and SC-003
+- [x] T011 In-game check of SC-002 and SC-003 (owner, 2026-12-29: "All looks good so far")
 
 ## Phase 4: Warnings (US3)
 
-- [ ] T012 [US3] Growl, aspect, and ammo logic with tests
-- [ ] T013 [US3] Warning display
+- [x] T012 [US3] Growl, aspect, and ammo logic with tests
+- [x] T013 [US3] Warning display
 - [ ] T014 In-game check of SC-004
 
 ## Phase 5: Aggro indicator and pet panel (US4, US5)
@@ -40,6 +40,7 @@
 
 ## Phase 7: Polish and release
 
+- [ ] T025 Show the bars only during a fight: set `PL.ALWAYS_SHOW` to false in PackLeader/Core.lua (owner, 2026-12-29)
 - [ ] T021 One-screen settings
 - [ ] T022 60-minute session check (SC-005)
 - [ ] T023 Release files, screenshots, and WEBSITE_BRIEF.md

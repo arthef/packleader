@@ -26,3 +26,11 @@ Each login or `/reload` starts a new recording and keeps the last five.
 3. Auto-shoot. The bar fills until each shot. Move only while it is green, then stand still while it is red. Shots should not be late.
 4. Cast a spell that costs mana. The mana bar counts 5 seconds, then says Regenerating, and hides when mana is full.
 5. Type `/packleader move`, drag the bars, type it again, then `/reload`. The bars stay where you put them.
+
+## In-game check (phase 4)
+
+1. Enter a dungeon with your pet's Growl autocast on. "Growl is ON in a dungeon" appears. Turn Growl off, and the warning goes away.
+2. Leave the dungeon with Growl off. "Growl is still OFF" appears until you turn it on again.
+3. Start a fight with Aspect of the Cheetah. A warning appears. Change to Aspect of the Hawk, and it goes away.
+4. In a fight, change to another aspect, such as Monkey. "Aspect of the Hawk is not active" appears.
+5. Type `/packleader ammo 5000`. A low ammo warning appears within a second. Type `/packleader ammo 200` to set it back.
