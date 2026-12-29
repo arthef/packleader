@@ -4,7 +4,11 @@
 
 `pip install lupa`, then `python3 tests/test_probe.py` and `python3 tests/test_packleader.py`. Every line starts with `ok`.
 
-## In-game check (phase 2)
+## For every test version
+
+Update `TEST_VERSION` and `TASKS` at the top of `tools/PackLeaderProbe/Probe.lua`, and install it together with PackLeader. The window in the game then lists what to test (owner's request, 2026-12-29). `tests/test_probe.py` fails when the versions differ.
+
+## In-game check (phase 2, done with an earlier test add-on)
 
 1. Copy `tools/PackLeaderProbe` to `_forever_/Interface/AddOns/`, then start the game and enable **PackLeader Probe**.
 2. Log in on a hunter with a pet. A small window lists the steps and marks each one done.

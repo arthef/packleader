@@ -1,13 +1,36 @@
--- PackLeader Probe: records which game data an add-on can read, in and out of combat.
+-- PackLeader Probe: the test tool for PackLeader. It shows what to test in the
+-- current version, and records which game data an add-on can read.
 -- It changes nothing in the game. Results are saved when you log out or type /reload.
+
+-- WHAT TO TEST: update this list with every test version of PackLeader.
+-- saw(bar, text): PackLeader showed this text. fixed(bar, text): it showed it, and it went away.
+local TEST_VERSION = "0.2.1"
+local saw, fixed
+local TASKS = {
+    { "Distance bar: green in range, red in the dead zone, brown in melee",
+        function() return saw("range", " yd") and saw("range", "DEAD ZONE") and saw("range", "Melee") end },
+    { "5-second bar: blue after a cast that costs mana, then Regenerating",
+        function() return saw("mana", "Regenerating") end },
+    { "Dungeon: Growl on shows a warning, turning it off clears it",
+        function() return fixed("warnings", "Growl is ON") end },
+    { "Leave the dungeon: Growl off shows a warning, turning it on clears it",
+        function() return fixed("warnings", "Growl is still OFF") end },
+    { "Fight in Cheetah: a warning shows, changing to Hawk clears it",
+        function() return fixed("warnings", "Cheetah in combat") end },
+    { "Fight in another aspect, such as Monkey: a Hawk warning shows",
+        function() return saw("warnings", "Hawk is not active") end },
+    { "/packleader ammo 5000 shows a warning, /packleader ammo 200 clears it",
+        function() return fixed("warnings", "ow ammo") end },
+}
 
 local AUTO_SHOT = 75
 local ASPECTS = { hawk = 13165, cheetah = 5118, pack = 13159 }
 local MELEE_SPELLS = { wingClip = 2974, raptorStrike = 2973 }
 local MAX_LOG = 400
 
-local db, frame, statusText
-local seen = {} -- steps observed in this session
+local db, frame, note, checklist
+local rows = {}
+local texts, shownNow = {}, {} -- what PackLeader has shown so far, and shows now
 
 local function isSecret(v)
     return type(issecretvalue) == "function" and issecretvalue(v) or false
@@ -97,19 +120,12 @@ local function readTarget()
     if text ~= lastRange then
         lastRange = text
         addLog("range", text)
-        seen.range = (seen.range or 0) + 1
     end
     record("aggro.targetIsMe", try(UnitIsUnit, "targettarget", "player"))
     record("aggro.targetIsPet", try(UnitIsUnit, "targettarget", "pet"))
     record("aggro.targetTargetExists", try(UnitExists, "targettarget"))
-    local mine = try(UnitThreatSituation, "player", "target")
-    record("aggro.myThreat", mine)
+    record("aggro.myThreat", try(UnitThreatSituation, "player", "target"))
     record("aggro.petThreat", try(UnitThreatSituation, "pet", "target"))
-    if InCombatLockdown() then
-        if mine == "3" or mine == "2" then seen.aggroMe = true end
-        if mine == "0" or mine == "1" then seen.aggroOther = true end
-        if kindOf(mine) == "hidden" then seen.aggroMe, seen.aggroOther = true, true end
-    end
 end
 
 local function readAspects()
@@ -139,7 +155,6 @@ local function readAspects()
     record("auras.buffNames", #names > 0 and table.concat(names, "; ") or "none")
 end
 
-local growlState
 local function readPet()
     record("pet.exists", try(UnitExists, "pet"))
     local ok, has = pcall(UnitExists, "pet")
@@ -153,10 +168,7 @@ local function readPet()
     for i = 1, 10 do
         local okInfo, name = pcall(GetPetActionInfo, i)
         if okInfo and not isSecret(name) and name == "Growl" then
-            local text = try(GetPetActionInfo, i)
-            record("pet.growl", text)
-            if growlState and growlState ~= text then seen.growl = true end
-            growlState = text
+            record("pet.growl", try(GetPetActionInfo, i))
         end
     end
 end
@@ -195,29 +207,50 @@ local function readFood()
     record("pet.foodInBags", tostring(foods))
 end
 
-local STEPS = {
-    { "Walk toward an enemy, from far away until you touch it", function() return (seen.range or 0) >= 4 end },
-    { "Fire 10 auto shots, moving between some of them", function() return (seen.shots or 0) >= 10 end },
-    { "In combat, change to Cheetah and back to Hawk", function() return (seen.aspectCasts or 0) >= 2 end },
-    { "Turn Growl autocast off and on again", function() return seen.growl end },
-    { "Let your pet hold the enemy, then pull it to you", function() return seen.aggroMe and seen.aggroOther end },
-    { "Cast a spell that costs mana, then wait 10 seconds", function() return seen.manaWait end },
-    { "Optional: fight once inside a dungeon", function() return seen.dungeon end },
-}
+-- The bars and warnings that PackLeader shows right now, by name.
+local function readPackLeader()
+    for _, key in ipairs({ "range", "shot", "mana", "warnings" }) do
+        local f = _G["PackLeader_" .. key]
+        local text = f and f:IsShown() and f.text and f.text:GetText() or ""
+        shownNow[key] = text
+        texts[key] = texts[key] or {}
+        if text ~= "" then texts[key][text] = true end
+    end
+end
+
+function saw(key, part)
+    for text in pairs(texts[key] or {}) do
+        if text:find(part, 1, true) then return true end
+    end
+    return false
+end
+
+function fixed(key, part)
+    return saw(key, part) and not (shownNow[key] or ""):find(part, 1, true)
+end
+
+local LOOK = { done = "|cff40ff40done|r", problem = "|cffff4040problem|r" }
 
 local function updateWindow()
-    if not statusText then return end
-    local lines = {}
-    for i, step in ipairs(STEPS) do
-        lines[i] = (step[2]() and "|cff40ff40done|r  " or "|cffffd100to do|r  ") .. step[1]
+    local installed = try(ns(C_AddOns, "GetAddOnMetadata"), "PackLeader", "Version")
+    for i, task in ipairs(TASKS) do
+        if not checklist.status[i] and task[2]() then checklist.status[i] = "done" end
+        rows[i].text:SetText((LOOK[checklist.status[i]] or "|cffffd100to do|r") .. "  " .. task[1])
     end
-    lines[#lines + 1] = "\nWhen finished, type /reload to save the results."
-    statusText:SetText(table.concat(lines, "\n"))
+    note:SetText(installed == TEST_VERSION and "Click a line to mark it as a problem. Type /reload to save."
+        or "|cffff4040This list is for " .. TEST_VERSION .. ", but PackLeader is " .. installed .. ".|r")
+end
+
+-- A click changes a line: to do or done -> problem -> to do.
+local function clicked(i)
+    checklist.status[i] = checklist.status[i] ~= "problem" and "problem" or nil
+    if not checklist.status[i] then texts, shownNow = {}, {} end
+    updateWindow()
 end
 
 local function createWindow()
     frame = CreateFrame("Frame", "PackLeaderProbeFrame", UIParent, "BackdropTemplate")
-    frame:SetSize(400, 185)
+    frame:SetSize(470, 62 + #TASKS * 18)
     frame:SetPoint("TOP", 0, -140)
     if frame.SetBackdrop then
         frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
@@ -230,11 +263,18 @@ local function createWindow()
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOP", 0, -8)
-    title:SetText("PackLeader Probe (/plp hides or shows this)")
-    statusText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    statusText:SetPoint("TOPLEFT", 12, -30)
-    statusText:SetWidth(376)
-    statusText:SetJustifyH("LEFT")
+    title:SetText("Test PackLeader " .. TEST_VERSION .. " (/plp hides or shows this)")
+    for i = 1, #TASKS do
+        local row = CreateFrame("Button", nil, frame)
+        row:SetSize(450, 18)
+        row:SetPoint("TOPLEFT", 10, -12 - i * 18)
+        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.text:SetPoint("LEFT")
+        row:SetScript("OnClick", function() clicked(i) end)
+        rows[i] = row
+    end
+    note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    note:SetPoint("BOTTOM", 0, 8)
 end
 
 local function sample()
@@ -243,8 +283,7 @@ local function sample()
     readPet()
     readPlayer()
     readMana()
-    if seen.lastManaCast and GetTime() - seen.lastManaCast >= 10 then seen.manaWait = true end
-    if InCombatLockdown() and context() ~= "combat/world" then seen.dungeon = true end
+    readPackLeader()
     updateWindow()
 end
 
@@ -263,7 +302,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.2.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.3.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -273,6 +312,12 @@ function handlers.PLAYER_LOGIN()
     }
     table.insert(saved.runs, db)
     if #saved.runs > 5 then table.remove(saved.runs, 1) end
+    if type(saved.checklist) ~= "table" or saved.checklist.version ~= TEST_VERSION then
+        saved.checklist = { version = TEST_VERSION, status = {} }
+    end
+    checklist = saved.checklist
+    checklist.tasks = {}
+    for i, task in ipairs(TASKS) do checklist.tasks[i] = task[1] end
     PackLeaderProbeDB = saved
     createWindow()
     readFood()
@@ -301,12 +346,6 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(_, _, spellID)
     end)
     record("mana.spellCost", cost)
     addLog("cast", tostring(spellID) .. " " .. try(ns(C_Spell, "GetSpellName"), spellID) .. " | mana cost " .. cost)
-    if cost ~= "no mana" and cost ~= "0" and kindOf(cost) ~= "error" then seen.lastManaCast = GetTime() end
-    if spellID == AUTO_SHOT then seen.shots = (seen.shots or 0) + 1 end
-    local ok, name = pcall(ns(C_Spell, "GetSpellName") or tostring, spellID)
-    if ok and not isSecret(name) and type(name) == "string" and name:find("^Aspect") and InCombatLockdown() then
-        seen.aspectCasts = (seen.aspectCasts or 0) + 1
-    end
 end
 
 function handlers.UNIT_POWER_UPDATE(_, power)

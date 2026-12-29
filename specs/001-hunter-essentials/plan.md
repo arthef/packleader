@@ -45,7 +45,7 @@ PackLeader/                 # the add-on (from phase 3)
 ├── Readers.lua             # safe access to game data
 ├── Logic/                  # range, shot timer, mana rule, and later warnings, pet, suggestions (testable)
 └── UI/                     # bars, warnings, pet panel, suggestion window, settings
-tools/PackLeaderProbe/      # test add-on for phase 2, not released
+tools/PackLeaderProbe/      # test tool with the list of what to test, not released
 tests/                      # runs without the game
 specs/001-hunter-essentials/
 ```

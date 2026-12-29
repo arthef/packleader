@@ -1,8 +1,10 @@
 """Runs the probe add-on against a small fake game client (pip install lupa)."""
 import pathlib
+import re
 import lupa.lua51 as lupa
 
-SRC = pathlib.Path(__file__).parent.parent / "tools/PackLeaderProbe/Probe.lua"
+ROOT = pathlib.Path(__file__).parent.parent
+SRC = ROOT / "tools/PackLeaderProbe/Probe.lua"
 FAKE = r"""
 SECRET = setmetatable({}, {__index=function() error("touched a hidden value") end,
   __tostring=function() error("touched a hidden value") end, __concat=function() error("touched a hidden value") end})
@@ -44,12 +46,20 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
+installed = "0.2.1"
+C_AddOns = { GetAddOnMetadata=function() return installed end }
+function pack(key, text)
+  local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
+  _G["PackLeader_"..key] = f; tick()
+end
 C_Timer = { NewTicker=function(_, f) tick = f end }
 frames = {}
 function CreateFrame()
   local f = {shown=true}
-  setmetatable(f, {__index=function(_, k) return function(self, a, b)
+  setmetatable(f, {__index=function(_, k) if k:match("^%l") then return nil end return function(self, a, b)
     if k=="CreateFontString" then local t=CreateFrame(); frames[#frames]=nil; return t end
+    if k=="SetScript" and a=="OnClick" then rawset(self,"click",b) end
+    if k=="GetText" then return texts[self] end
     if k=="SetText" then texts[self]=a; last=a end
     if k=="SetScript" and a=="OnEvent" then fire=function(e, ...) b(self, e, ...) end end
     if k=="RegisterEvent" and a=="PLAYER_SWING" and noSwing then error("unknown event") end
@@ -83,10 +93,8 @@ def test_full_run():
         lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",75); fire("PLAYER_SWING",2.8,2)')
     lua.execute('for i=1,2 do fire("UNIT_SPELLCAST_SUCCEEDED","player","x",13165) end inside=true; tick()')
     lua.execute('fire("UNIT_POWER_UPDATE","player","MANA"); now=5; tick()')
-    assert lua.eval("last").count("done") == 6, lua.eval("last")
     lua.execute('now=10; combat=false; fire("UNIT_POWER_UPDATE","player","MANA"); tick()')
     assert "probe.failure" not in list(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results").keys())
-    assert lua.eval("last").count("done") == 7, lua.eval("last")
     assert len(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].logs.mana")) == 2
     assert result(lua, "aspect.hawk", "calm/world", "readable").last == "active, Aspect of the Hawk"
     assert result(lua, "aspect.hawk", "combat/world", "hidden")
@@ -96,6 +104,37 @@ def test_full_run():
     assert lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].results['pet.foodInBags']['calm/world'].readable.last") == "5"
     assert len(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].logs.range")) >= 4
     assert len(lua.eval("PackLeaderProbeDB.runs[#PackLeaderProbeDB.runs].logs.swing")) == 10
+
+
+def test_checklist():
+    lua = start()
+    pack, status = lua.eval("pack"), lua.eval("function(i) return PackLeaderProbeDB.checklist.status[i] end")
+    version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
+    assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
+    pack("range", "8-28 yd"), pack("range", "DEAD ZONE")
+    assert status(1) is None
+    pack("range", "Melee"), pack("mana", "Regenerating")
+    assert status(1) == status(2) == "done"
+    pack("warnings", "Growl is ON in a dungeon\nLow ammo: 150")
+    assert status(3) is None
+    pack("warnings", "Low ammo: 150")
+    assert status(3) == "done" and status(7) is None
+    pack("warnings", None)
+    assert status(7) == "done" and status(6) is None
+    row = lua.eval("(function() for _, f in ipairs(frames) do if f.click then return f end end end)()")
+    row.click(row)
+    assert status(1) == "problem"
+    row.click(row)
+    assert status(1) is None
+
+
+def test_checklist_is_kept_for_the_same_version():
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.2.1",status={"problem"}}}')
+    assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
+    lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
+    assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None
+    lua.execute("tick()")
+    assert "but PackLeader is 0.1.0" in lua.eval("last")
 
 
 def test_hidden_everywhere_does_not_fail():
