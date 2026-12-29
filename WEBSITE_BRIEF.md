@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game; the aggro indicator and the pet panel are built and wait for a check in the game. Nothing is released. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window is next. Nothing is released. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.

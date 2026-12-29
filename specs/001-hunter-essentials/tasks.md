@@ -31,11 +31,11 @@
 - [x] T015 [P] [US4] Aggro indicator
 - [x] T016 [P] [US5] Pet panel with level, experience, and hunger
 - [x] T017 [US5] Secure feed button
-- [ ] T018 In-game check of both stories
+- [x] T018 In-game check of both stories (owner, 2026-12-29: "feeding works", "all looks good")
 - [x] T026 Move all items together, and split off single ones (owner, 2026-12-29)
 - [x] T027 [US4] Aggro sign over the enemy's name plate (owner, 2026-12-29)
 - [x] T028 Look based on the game's own casting bar, tooltip, and button art (owner, 2026-12-29)
-- [ ] T029 In-game check of T026 to T028
+- [x] T029 In-game check of T026 to T028 (owner, 2026-12-29: "all looks good")
 
 ## Phase 6: Suggestions (US6)
 
