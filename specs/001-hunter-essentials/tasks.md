@@ -36,6 +36,7 @@
 - [x] T027 [US4] Aggro sign over the enemy's name plate (owner, 2026-12-29)
 - [x] T028 Look based on the game's own casting bar, tooltip, and button art (owner, 2026-12-29)
 - [x] T029 In-game check of T026 to T028 (owner, 2026-12-29: "all looks good")
+- [ ] T030 [US4] In-game check in a group: "Someone else has it" on the aggro bar (owner, planned for a dungeon with a group)
 
 ## Phase 6: Suggestions (US6)
 
