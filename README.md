@@ -27,6 +27,7 @@ It does nothing on other classes.
 ## Use
 
 Everything works without setup. Settings are under Options, AddOns, PackLeader, or type `/packleader`.
+The bars show only during a fight; tick "Always show the bars" to keep them on the screen.
 Choose "Move items" there to drag the items: all of them move together, and a right-click splits one off.
 
 ## Development

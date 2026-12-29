@@ -22,7 +22,7 @@ Status: in development. The three bars and the warnings are built and checked in
 8. Small movable window with suggestions: abilities the pet can learn, beasts to tame for abilities it lacks (English clients), new hunter spells at your level, and unspent talent points. Yellow is still to do; green is learned and ready to teach your pet
 9. Bar for the 5-second mana rule, showing when mana starts to regenerate
 10. Looks like the game's own interface. All items move together, and single ones can be split off
-11. All settings on one screen in the game's own options (Options, AddOns)
+11. All settings on one screen in the game's own options (Options, AddOns), with a choice to show the bars always or only during a fight
 
 ## Latest release highlights
 

@@ -4,11 +4,13 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.8.0"
+local TEST_VERSION = "0.8.1"
 local saw
 local TASKS = {
-    { "Out of a fight: no shot, mana, or aggro bar on the screen",
+    { "Options: \"Always show the bars\" keeps all four bars on the screen",
         function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
+    { "With it off and out of a fight: no shot, mana, or aggro bar",
+        function() return false end },
     { "With an enemy target: the distance bar shows, also before the fight",
         function() return saw("range", "yd") end },
     { "In a fight: the shot and mana bars appear, and go away after it",
@@ -333,7 +335,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.8.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.8.1", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

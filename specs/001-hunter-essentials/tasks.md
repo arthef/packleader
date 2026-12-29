@@ -51,7 +51,8 @@
 ## Phase 7: Polish and release
 
 - [x] T025 Show the bars only during a fight (owner, 2026-12-29); the distance bar shows with an enemy target
-- [ ] T037 In-game check of T025
+- [x] T040 Setting to show the bars always or only during a fight (owner, 2026-12-29)
+- [ ] T037 In-game check of T025 and T040
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)
 - [ ] T022 60-minute session check (SC-005)

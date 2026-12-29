@@ -248,6 +248,23 @@ def test_bars_only_during_a_fight():
     assert shown() == ["range"]
 
 
+def test_bars_always_on_the_screen():
+    lua = client("target=false")
+    bars = ("range", "shot", "mana", "aggro")
+    lua.execute("step(0.3); settings.PackLeader_always.set(true); step(0.3)")
+    assert [lua.eval(f'words("{k}")') for k in bars] == ["Distance: no target", "Auto shot", "5-second rule", "Aggro: no fight"]
+    assert all(lua.eval(f'shown("{k}")') for k in bars) and not lua.eval('shown("warnings")')
+    lua.execute('target=true; fire("PLAYER_SWING",2,2); step(0.5)')
+    assert lua.eval('words("range")') == "8-28 yd" and lua.eval('words("shot")') == "1.5"
+    cmd = lua.eval("SlashCmdList.PACKLEADER")
+    cmd("shot")
+    lua.execute("step(0.3)")
+    assert not lua.eval('shown("shot")') and lua.eval('shown("mana")')  # turned off stays off
+    cmd("always")
+    lua.execute("target=false; step(0.3)")
+    assert not any(lua.eval(f'shown("{k}")') for k in bars) and "only during a fight" in lua.eval("said[#said]")
+
+
 def test_warnings():
     lua = client()
     warn = lua.eval("warn")
@@ -300,7 +317,7 @@ def test_settings_page():
     cmd = lua.eval("SlashCmdList.PACKLEADER")
     cmd("")
     assert lua.eval("opened") == 77
-    assert len(list(lua.eval("settings").keys())) == 9
+    assert len(list(lua.eval("settings").keys())) == 10
     lua.execute("settings.PackLeader_range.set(false); step(0.3)")
     assert not lua.eval('shown("range")') and not lua.eval("settings.PackLeader_range.get()")
     cmd("distance")

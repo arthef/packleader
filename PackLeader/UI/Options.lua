@@ -17,7 +17,7 @@ local ITEMS = {
 }
 local AMMO_MAX, AMMO_STEP = 2000, 50
 
--- actions: isOn(key), setOn(key, on), ammo(), setAmmo(n), move(), reset()
+-- actions: isOn(key), setOn(key, on), alwaysShow(), setAlwaysShow(on), ammo(), setAmmo(n), move(), reset()
 function Options.create(actions)
     local category, layout = Settings.RegisterVerticalLayoutCategory("PackLeader")
     for _, item in ipairs(ITEMS) do
@@ -26,6 +26,10 @@ function Options.create(actions)
             function() return actions.isOn(key) end, function(on) actions.setOn(key, on) end)
         Settings.CreateCheckbox(category, setting, item[3])
     end
+    local always = Settings.RegisterProxySetting(category, "PackLeader_always", Settings.VarType.Boolean,
+        "Always show the bars", false, actions.alwaysShow, actions.setAlwaysShow)
+    Settings.CreateCheckbox(category, always, "Keeps the distance, auto shot, 5-second rule, and aggro bars on the screen. "
+        .. "When this is off, they show only during a fight, and the distance bar also when you target an enemy.")
     local ammo = Settings.RegisterProxySetting(category, "PackLeader_ammo", Settings.VarType.Number, "Low ammo warning below",
         200, actions.ammo, actions.setAmmo)
     local range = Settings.CreateSliderOptions(0, AMMO_MAX, AMMO_STEP)

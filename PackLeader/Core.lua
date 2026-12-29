@@ -14,8 +14,9 @@ local unlocked, sinceRange, sinceWarnings, sinceFood, readyAt = false, 0, 0, FOO
 local function say(text) print("|cff40bf4dPackLeader|r: " .. text) end
 
 local function display(key, state, draw)
-    local show = state ~= nil and not PL.db.off[key]
-    if show then draw(state) end
+    local idle = state == nil and PL.db.alwaysShow and Bars.IDLE[key] ~= nil
+    local show = (state ~= nil or idle == true) and not PL.db.off[key]
+    if show and idle then Bars.showIdle(key) elseif show then draw(state) end
     Bars[key]:SetShown(show)
 end
 
@@ -154,10 +155,10 @@ end
 local function update(_, elapsed)
     if unlocked then return end
     local now = GetTime()
-    -- Only during a fight. The distance bar needs an enemy target instead, so it helps before the first shot.
-    local fighting = Read.inCombat() ~= false
-    display("shot", fighting and shot:state(now) or nil, Bars.showShot)
-    display("mana", fighting and mana:state(now) or nil, Bars.showMana)
+    -- Only during a fight, unless the player wants them always. The distance bar needs an enemy target instead, so it helps before the first shot.
+    local active = PL.db.alwaysShow or Read.inCombat() ~= false
+    display("shot", active and shot:state(now) or nil, Bars.showShot)
+    display("mana", active and mana:state(now) or nil, Bars.showMana)
     sinceRange = sinceRange + elapsed
     if sinceRange >= RANGE_INTERVAL then
         sinceRange = 0
@@ -230,6 +231,9 @@ function actions.setOn(key, on)
     if unlocked then Bars.setUnlocked(true) end
 end
 
+function actions.alwaysShow() return PL.db.alwaysShow == true end
+function actions.setAlwaysShow(on) PL.db.alwaysShow = on or nil end
+
 function actions.ammo() return PL.db.ammoLimit end
 function actions.setAmmo(limit) PL.db.ammoLimit = limit end
 
@@ -259,12 +263,15 @@ local function command(input)
         local limit = value:match("^%d+$") and tonumber(value)
         if limit then actions.setAmmo(limit) end
         say("the ammo warning starts below " .. PL.db.ammoLimit .. ".")
+    elseif word == "always" then
+        actions.setAlwaysShow(not actions.alwaysShow())
+        say("the bars show " .. (actions.alwaysShow() and "always." or "only during a fight."))
     elseif NAMES[word] then
         local key, label = NAMES[word][1], NAMES[word][2]
         actions.setOn(key, not actions.isOn(key))
         say(label .. (actions.isOn(key) and "on." or "off."))
     else
-        say("/packleader opens the settings. Or type /packleader move, reset, ammo 200, or turn on and off: "
+        say("/packleader opens the settings. Or type /packleader move, reset, always, ammo 200, or turn on and off: "
             .. "distance, shot, mana, aggro, enemy, pet, warnings, suggestions.")
     end
 end
