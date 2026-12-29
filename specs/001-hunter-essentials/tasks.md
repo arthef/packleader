@@ -44,14 +44,14 @@
 - [x] T020 [US6] Movable suggestion window
 - [x] T031 [US6] In-game check of the suggestions (owner, 2026-12-29: "All works")
 - [x] T032 [US6] Suggest beasts to tame for abilities the pet lacks (owner, 2026-12-29)
-- [ ] T033 [US6] In-game check of T032 (owner, 2026-12-29: learned Bite rank 4 from a Black Ravager)
+- [x] T033 [US6] In-game check of T032 (owner, 2026-12-29: learned Bite rank 4 from a Black Ravager)
 - [x] T035 [US6] Yellow for what is still to do, green for what is learned and ready to teach (owner, 2026-12-29)
-- [ ] T036 [US6] In-game check of T035
+- [x] T036 [US6] In-game check of T035 (owner, 2026-12-29: "colors are correct: Bite 4 is green and claw 4 is yellow")
 
 ## Phase 7: Polish and release
 
 - [ ] T025 Show the bars only during a fight: set `PL.ALWAYS_SHOW` to false in PackLeader/Core.lua (owner, 2026-12-29)
 - [x] T021 One-screen settings in the game's own options
-- [ ] T034 In-game check of T021
+- [x] T034 In-game check of T021 (owner, 2026-12-29)
 - [ ] T022 60-minute session check (SC-005)
 - [ ] T023 Release files, screenshots, and WEBSITE_BRIEF.md
