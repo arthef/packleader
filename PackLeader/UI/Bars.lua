@@ -75,7 +75,11 @@ local function stopMoving()
 end
 
 local function showLabel(f)
-    f.shownText = nil
+    f.shownText = nil -- the suggestions are drawn again after moving
+    for _, l in ipairs(f.lines or {}) do
+        l.head:Hide()
+        l.detail:Hide()
+    end
     f.text:SetText(f.label .. (PL.db.positions[f.key] and " (on its own)" or ""))
 end
 

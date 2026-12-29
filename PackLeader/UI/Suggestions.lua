@@ -3,7 +3,7 @@
 local _, PL = ...
 
 local Bars = PL.Bars
-local WIDTH, TITLE_SPACE, MARGIN = Bars.WIDTH, 24, 9
+local WIDTH, TITLE_SPACE, MARGIN, GAP = Bars.WIDTH, 26, 9, 7
 
 function Bars.createSuggestions(onDismiss)
     local f = Bars.new("suggestions", "Suggestions", 0, -72, WIDTH, 60)
@@ -12,11 +12,7 @@ function Bars.createSuggestions(onDismiss)
     local title = f.top:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", MARGIN, -8)
     title:SetText("Suggestions")
-    f.text:ClearAllPoints()
-    f.text:SetPoint("TOPLEFT", MARGIN, -TITLE_SPACE)
-    f.text:SetWidth(WIDTH - 2 * MARGIN)
-    f.text:SetJustifyH("LEFT")
-    f.text:SetSpacing(3)
+    f.lines = {}
     local close = CreateFrame("Button", nil, f.top, "UIPanelCloseButton")
     close:SetSize(20, 20)
     close:SetPoint("TOPRIGHT", -3, -3)
@@ -25,12 +21,47 @@ function Bars.createSuggestions(onDismiss)
     Bars.place(f)
 end
 
+local function lineText(f, font, r, g, b)
+    local t = f.top:CreateFontString(nil, "OVERLAY", font)
+    t:SetWidth(WIDTH - 2 * MARGIN)
+    t:SetJustifyH("LEFT")
+    t:SetTextColor(r, g, b)
+    return t
+end
+
+-- Each suggestion is a green headline with small gray details below it.
+local function line(f, i)
+    if not f.lines[i] then
+        f.lines[i] = {
+            head = lineText(f, "GameFontNormal", 0.3, 0.9, 0.35),
+            detail = lineText(f, "GameFontHighlightSmall", 0.68, 0.68, 0.68),
+        }
+    end
+    return f.lines[i]
+end
+
 function Bars.showSuggestions(list)
-    local f, lines = Bars.suggestions, {}
-    for i, s in ipairs(list) do lines[i] = "- " .. s.text end
-    local text = table.concat(lines, "\n")
+    local f, plain = Bars.suggestions, {}
+    for i, s in ipairs(list) do plain[i] = s.head .. (s.detail and ": " .. s.detail or "") end
+    local text = table.concat(plain, "\n")
     if f.shownText == text then return end
     f.shownText = text
-    f.text:SetText(text)
-    f:SetHeight(TITLE_SPACE + (f.text:GetStringHeight() or 0) + MARGIN)
+    f.text:SetText("")
+    local y = TITLE_SPACE
+    for i, s in ipairs(list) do
+        local l = line(f, i)
+        l.head:SetPoint("TOPLEFT", MARGIN, -y)
+        l.head:SetText(s.head)
+        l.head:Show()
+        y = y + (l.head:GetStringHeight() or 0) + 2
+        l.detail:SetPoint("TOPLEFT", MARGIN, -y)
+        l.detail:SetText(s.detail or "")
+        l.detail:SetShown(s.detail ~= nil)
+        y = y + (s.detail and l.detail:GetStringHeight() or 0) + GAP
+    end
+    for i = #list + 1, #f.lines do
+        f.lines[i].head:Hide()
+        f.lines[i].detail:Hide()
+    end
+    f:SetHeight(y - GAP + MARGIN)
 end

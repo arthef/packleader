@@ -4,11 +4,11 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.6.1"
+local TEST_VERSION = "0.6.2"
 local saw, seenAway
 local TASKS = {
-    { "Suggestions: beasts to tame for the Bite, Claw, or Dash your pet lacks",
-        function() return saw("suggestions", "Tame for") end },
+    { "Suggestions: a green headline with small gray details below it",
+        function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
     { "Dismiss your pet: the beasts to tame stay in the window",
         function() return seenAway end },
     { "Tame one of them and learn it: Beast Training then offers that rank",
@@ -211,7 +211,7 @@ end
 local function readPackLeader()
     for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "enemy", "pet", "feed", "suggestions" }) do
         local f = _G["PackLeader_" .. key]
-        local text = f and f:IsShown() and f.text and f.text:GetText() or ""
+        local text = f and f:IsShown() and (f.shownText or f.text and f.text:GetText()) or ""
         texts[key] = texts[key] or {}
         if key == "suggestions" and text:find("Tame for", 1, true) and not UnitExists("pet") then seenAway = true end
         if key == "suggestions" and text ~= "" and not texts[key][text] then addLog(key, text) end
@@ -330,7 +330,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.7.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.7.1", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

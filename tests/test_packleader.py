@@ -100,7 +100,10 @@ function CreateFrame(_, name) local f=object(name); frames[#frames+1]=f; if name
 function fire(e, ...) for _, f in ipairs(frames) do if rawget(f,"onOnEvent") then f.onOnEvent(f, e, ...) end end end
 function step(t) now=now+t; for _, f in ipairs(frames) do if rawget(f,"onOnUpdate") then f.onOnUpdate(f, t) end end end
 function shown(k) return named["PackLeader_"..k].shown end
-function words(k) return named["PackLeader_"..k].text.words end
+function words(k)
+  if k=="suggestions" then local t=named.PackLeader_suggestions.shownText; return "- "..t:gsub("\n","\n- ") end
+  return named["PackLeader_"..k].text.words
+end
 """
 
 
@@ -316,7 +319,7 @@ def test_suggestions():
     text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
     assert text() is False  # not right after loading
     lua.execute("step(6)")
-    assert text() == "- Visit a hunter trainer once to get told about new spells"
+    assert text() == "- Visit a hunter trainer once: to get told about new spells"
     # a hunter trainer: level 30 hunter, one rank for later, one learned, one that needs something else
     lua.execute("""services={{"Arcane Shot","Rank 3","available",28,1},{"Arcane Shot","Rank 4","available",30,1},
         {"Scare Beast","Rank 1","used",14,1},{"Volley","Rank 1","unavailable",40,1},{"Trueshot","","unavailable",20,1}}
@@ -333,7 +336,7 @@ def test_suggestions():
     assert "Volley" in text() and "Bows" not in text()
     # Beast Training
     lua.execute('fire("TRAINER_CLOSED"); PackLeaderDB.trainerList={}; services={}; points=80')
-    assert text() == "- Open Beast Training once to see what Rex can learn"
+    assert text() == "- Open Beast Training once: to see what Rex can learn"
     lua.execute("""trainer=3; services={{"Bite","Rank 4","available",24,20},{"Claw","Rank 5","unavailable",32,10},
         {"Dash","Rank 1","available",20,40},{"Growl","Rank 3","used",20,5}}; fire("TRAINER_SHOW")""")
     text()
@@ -414,6 +417,13 @@ def test_abilities_from_wild_beasts():
     assert lines == [
         "- Tame for Bite (Rank 4): Black Ravager (24-25, Duskwood) or Giant Moss Creeper (24-25, Hillsbrad Foothills)",
         "- Tame for Claw (Rank 4): Elder Ashenvale Bear (25-26, Ashenvale) or Scorpashi Snapper (30-31, Desolace)"]
+    line = lua.eval("PL.Bars.suggestions.lines[1]")
+    assert line.head.words == "Tame for Bite (Rank 4)" and line.detail.words.startswith("Black Ravager (24-25")
+    lua.eval("SlashCmdList.PACKLEADER")("move")
+    assert not line.head.shown and not line.detail.shown
+    lua.eval("SlashCmdList.PACKLEADER")("move")
+    text()
+    assert line.head.shown and line.detail.shown
     # taming: the pet is away, then a new beast is out that has no list yet
     before = text()
     lua.execute("pet=false")
@@ -459,7 +469,7 @@ def test_real_pet_trainer_list():
 def test_suggestions_with_hidden_data():
     lua = client("points=SECRET; petName=SECRET; trainer=SECRET; services={{SECRET,SECRET,SECRET,SECRET,SECRET}}")
     lua.execute('C_ClassTalents.HasUnspentTalentPoints=function() return SECRET, SECRET, SECRET end; fire("TRAINER_SHOW"); step(6); step(1)')
-    assert lua.eval('words("suggestions")') == "- Visit a hunter trainer once to get told about new spells"
+    assert lua.eval('words("suggestions")') == "- Visit a hunter trainer once: to get told about new spells"
 
 
 def test_food_choice():

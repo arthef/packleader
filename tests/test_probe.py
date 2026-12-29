@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.6.1"
+installed = "0.6.2"
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -114,7 +114,7 @@ def test_checklist():
     pack("suggestions", "- 1 unspent talent point")
     assert all(status(i) is None for i in range(1, 6))
     pack("suggestions", "- Tame for Bite (Rank 4): Black Ravager"), pack("aggro", "Someone else has it")
-    assert status(1) == status(5) == "done" and status(2) is None and status(3) is None
+    assert status(5) == "done" and all(status(i) is None for i in range(1, 5))
     lua.execute('function UnitExists(u) return u ~= "pet" end tick()')
     assert status(2) == "done"
     assert len(lua.eval("PackLeaderProbeDB.runs[1].logs.suggestions")) == 2
@@ -143,7 +143,7 @@ def test_beast_training_window():
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.6.1",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.6.2",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None
