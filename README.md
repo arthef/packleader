@@ -14,7 +14,9 @@ It does nothing on other classes.
 
 ## Install
 
-Copy the `PackLeader` folder into `World of Warcraft/_forever_/Interface/AddOns/` and restart the game.
+1. Download the `PackLeader` zip file from the [releases page](https://github.com/arthef/packleader/releases).
+2. Unzip it, and put the `PackLeader` folder into `World of Warcraft/_forever_/Interface/AddOns/`.
+3. Restart the game.
 
 ## Use
 

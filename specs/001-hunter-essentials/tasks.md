@@ -55,4 +55,6 @@
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)
 - [ ] T022 60-minute session check (SC-005)
-- [ ] T023 Release files, screenshots, and WEBSITE_BRIEF.md
+- [x] T023 GitHub release 0.8.0 with README, package, and WEBSITE_BRIEF.md
+- [ ] T038 Screenshots
+- [ ] T039 CurseForge release after about two days of use and polish (owner, 2026-12-29)

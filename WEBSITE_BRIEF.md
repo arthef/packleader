@@ -1,16 +1,16 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The aggro bar in a group still waits for a check. Nothing is released. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The aggro bar in a group still waits for a check. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). CurseForge follows after a few days of polishing. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
 - **Platform:** World of Warcraft Forever, hunter characters
 - **Requirements:** Client interface version to be confirmed in game. Third-party sources report 16001 (1.60.1).
-- **Pricing:** To be decided
-- **Links:** Repository https://github.com/arthef/packleader (public, MIT license). No download page yet.
+- **Pricing:** Free (required by the game's add-on policy)
+- **Links:** Repository https://github.com/arthef/packleader (public, MIT license). Download: https://github.com/arthef/packleader/releases
 - **Screenshots and assets:** None yet
 
-## Planned features (all are built in the test version)
+## Features
 
 1. Target distance bar with the dead zone marked
 2. Auto-shot timer bar with a mark showing how long you can move without missing the shot
@@ -26,4 +26,4 @@ Status: in development. The three bars and the warnings are built and checked in
 
 ## Latest release highlights
 
-No releases yet.
+0.8.0 (2026-12-29, early release on GitHub): all the features above. The shot and mana bars show only during a fight.
