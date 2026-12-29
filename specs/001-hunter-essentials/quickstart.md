@@ -48,3 +48,11 @@ Each login or `/reload` starts a new recording and keeps the last five.
 5. Click the button outside a fight. The pet eats.
 6. Type `/packleader move` and drag any item: all of them move together. Right-click an item to move it on its own, and right-click again to put it back. Type the command again when done. This does not work during a fight.
 7. Turn enemy name plates on (V by default). In a fight, a sign over the target says PET, ON YOU, CAREFUL, or OTHER.
+
+## In-game check (phase 6)
+
+1. Outside a fight, a small Suggestions window shows below the pet panel when there is something to suggest.
+2. Cast Beast Training with your pet out. The window lists the abilities the pet can learn at its level with its free training points.
+3. Visit a hunter trainer. The window lists the spells you can learn now, and later the ones for each new level.
+4. Compare both lists with the game's own windows.
+5. Close the window with the X. It stays away until there is something new.

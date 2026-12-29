@@ -14,16 +14,7 @@ local MOODS = {
 
 function Bars.createPet()
     local f = Bars.new("pet", "Pet", 0, -43, WIDTH, HEIGHT)
-    -- The box looks like the game's own tooltips.
-    local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    box:SetAllPoints()
-    box:SetFrameLevel(f:GetFrameLevel())
-    box:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    box:SetBackdropColor(0.05, 0.05, 0.09, 0.9)
-    box:SetBackdropBorderColor(0.6, 0.6, 0.6)
+    Bars.box(f)
     f.mood = f.top:CreateTexture(nil, "ARTWORK")
     f.mood:SetSize(16, 16)
     f.mood:SetPoint("TOPLEFT", 7, -6)

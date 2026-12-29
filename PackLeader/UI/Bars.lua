@@ -38,6 +38,19 @@ local function dress(f, top)
 end
 Bars.dressBar = dress
 
+-- A box that looks like the game's own tooltips.
+function Bars.box(f)
+    local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    box:SetAllPoints()
+    box:SetFrameLevel(f:GetFrameLevel())
+    box:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    box:SetBackdropColor(0.05, 0.05, 0.09, 0.9)
+    box:SetBackdropBorderColor(0.6, 0.6, 0.6)
+end
+
 -- Text and frame art sit on their own frame so that they stay above the bar.
 local function addTop(f)
     f.top = CreateFrame("Frame", nil, f)
@@ -62,6 +75,7 @@ local function stopMoving()
 end
 
 local function showLabel(f)
+    f.shownText = nil
     f.text:SetText(f.label .. (PL.db.positions[f.key] and " (on its own)" or ""))
 end
 
@@ -73,7 +87,8 @@ local function toggleSplit(f)
     else
         local x, y = f:GetCenter()
         local middleX, middleY = UIParent:GetCenter()
-        PL.db.positions[f.key] = { "CENTER", "CENTER", x - middleX, y - middleY }
+        if f.anchor == "TOP" then y = f:GetTop() end
+        PL.db.positions[f.key] = { f.anchor or "CENTER", "CENTER", x - middleX, y - middleY }
     end
     Bars.place(f)
     showLabel(f)
@@ -124,7 +139,7 @@ function Bars.place(f)
     elseif f == Bars.group then
         f:SetPoint("CENTER", UIParent, "CENTER", 0, GROUP_Y)
     else
-        f:SetPoint("CENTER", Bars.group, "CENTER", f.defaultX, f.defaultY)
+        f:SetPoint(f.anchor or "CENTER", Bars.group, "CENTER", f.defaultX, f.defaultY)
     end
 end
 

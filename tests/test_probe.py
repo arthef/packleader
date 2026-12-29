@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.4.0"
+installed = "0.5.0"
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -111,16 +111,13 @@ def test_checklist():
     pack, status = lua.eval("pack"), lua.eval("function(i) return PackLeaderProbeDB.checklist.status[i] end")
     version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
     assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
-    assert all(status(i) is None for i in range(1, 8))
-    lua.execute("PackLeaderDB={positions={group={}}}; tick()")
-    pack("mana", "5-second rule (on its own)"), pack("enemy", "PET")
-    assert status(2) == status(3) == "done" and status(4) is None
-    pack("enemy", "ON YOU"), pack("aggro", "Someone else has it"), pack("feed", "None")
-    assert status(4) == status(5) == "done" and status(6) is None
-    lua.execute('fire("UNIT_SPELLCAST_SUCCEEDED","player","x",6991); tick()')
-    assert status(6) is None
-    pack("feed", "12")
-    assert status(6) == "done" and status(1) is None
+    assert all(status(i) is None for i in range(1, 7))
+    pack("suggestions", "- Visit a hunter trainer once to get told about new spells"), pack("aggro", "Someone else has it")
+    assert status(1) == status(6) == "done" and status(2) is None and status(3) is None and status(5) is None
+    lua.execute("PackLeaderDB={dismissed={}}; tick()")
+    assert status(5) is None
+    lua.execute('PackLeaderDB.dismissed["talents 1"]=true; tick()')
+    assert status(5) == "done" and status(4) is None
     row = lua.eval("(function() for _, f in ipairs(frames) do if f.click then return f end end end)()")
     row.click(row)
     assert status(1) == "problem"
@@ -142,12 +139,14 @@ def test_beast_training_window():
     assert run.trainers["3"].key == "3/2/100, 50"
     assert run.trainers["3"].services[2] == "Bite, available, 1, 16, Rank 2 | cost 5 | needs nil"
     assert run.trainers["3"].petSpells[1] == "Growl, Rank 3"
-    assert lua.eval("PackLeaderProbeDB.checklist.status[7]") == "done"
+    assert lua.eval("PackLeaderProbeDB.checklist.status[2]") == "done"
+    lua.execute("C_Trainer.GetTrainerType=function() return 0 end; tick()")
+    assert lua.eval("PackLeaderProbeDB.checklist.status[3]") == "done"
     assert "probe.failure" not in list(run.results.keys())
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.4.0",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.5.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None

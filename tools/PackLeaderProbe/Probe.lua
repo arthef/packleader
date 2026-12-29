@@ -3,34 +3,33 @@
 -- It changes nothing in the game. Results are saved when you log out or type /reload.
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
--- saw(bar, text): PackLeader showed this text. sawFood(): the feed button showed an amount.
-local TEST_VERSION = "0.4.0"
-local saw, sawAnywhere, sawFood
+-- saw(bar, text): PackLeader showed this text.
+local TEST_VERSION = "0.5.0"
+local saw
+local shownNow = {} -- what PackLeader shows now
 local TASKS = {
-    { "New look: the bars and the pet panel fit the game's own interface",
+    { "Suggestions: a small window shows below the pet panel, outside fights",
+        function() return saw("suggestions", "- ") end },
+    { "Cast Beast Training with your pet out: it lists what your pet can learn",
+        function() return saw("trainer", "pet") and not (shownNow.suggestions or ""):find("Open Beast Training", 1, true) end },
+    { "Visit a hunter trainer: it lists your new spells, if there are any",
+        function() return saw("trainer", "class") and not (shownNow.suggestions or ""):find("Visit a hunter", 1, true) end },
+    { "Compare the list with the Beast Training and trainer windows",
         function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
-    { "/packleader move: drag any item and all of them move together",
-        function() return type(PackLeaderDB) == "table" and PackLeaderDB.positions and PackLeaderDB.positions.group ~= nil end },
-    { "While moving: right-click an item, then drag it on its own",
-        function() return sawAnywhere("(on its own)") end },
-    { "With enemy name plates on (V), a sign over the enemy says PET or ON YOU",
-        function() return saw("enemy", "PET") and saw("enemy", "ON YOU") end },
+    { "The X closes the window",
+        function() return type(PackLeaderDB) == "table" and next(PackLeaderDB.dismissed or {}) ~= nil end },
     { "In a group: the aggro bar says when someone else has the target",
         function() return saw("aggro", "Someone else has it") end },
-    { "Feed button: click it with food in your bags and your pet eats",
-        function() return sawFood() and saw("cast", "Feed Pet") end },
-    { "For the next version: cast Beast Training once, with your pet out",
-        function() return saw("trainer", "pet") end },
 }
 
-local AUTO_SHOT, FEED_PET = 75, 6991
+local AUTO_SHOT = 75
 local ASPECTS = { hawk = 13165, cheetah = 5118, pack = 13159 }
 local MELEE_SPELLS = { wingClip = 2974, raptorStrike = 2973 }
 local MAX_LOG = 400
 
 local db, frame, note, checklist
 local rows = {}
-local texts = {} -- what PackLeader has shown so far, and Feed Pet casts
+local texts = {} -- what PackLeader has shown so far
 
 local function isSecret(v)
     return type(issecretvalue) == "function" and issecretvalue(v) or false
@@ -212,9 +211,10 @@ end
 
 -- The bars and warnings that PackLeader shows right now, by name.
 local function readPackLeader()
-    for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "enemy", "pet", "feed" }) do
+    for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "enemy", "pet", "feed", "suggestions" }) do
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and f.text and f.text:GetText() or ""
+        shownNow[key] = text
         texts[key] = texts[key] or {}
         if text ~= "" then texts[key][text] = true end
     end
@@ -223,20 +223,6 @@ end
 function saw(key, part)
     for text in pairs(texts[key] or {}) do
         if text:find(part, 1, true) then return true end
-    end
-    return false
-end
-
-function sawAnywhere(part)
-    for key in pairs(texts) do
-        if saw(key, part) then return true end
-    end
-    return false
-end
-
-function sawFood()
-    for text in pairs(texts.feed or {}) do
-        if text:find("^%d+$") then return true end
     end
     return false
 end
@@ -317,7 +303,8 @@ local function readTrainer()
     end
     db.trainers = db.trainers or {}
     db.trainers[kind] = list
-    if Enum.TrainerType and kind == tostring(Enum.TrainerType.Pet) then texts.trainer = { pet = true } end
+    texts.trainer = texts.trainer or {}
+    if kind == "3" then texts.trainer.pet = true elseif kind == "0" then texts.trainer.class = true end
 end
 
 local function sample()
@@ -346,7 +333,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.5.0", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.6.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -380,7 +367,6 @@ end
 function handlers.UNIT_SPELLCAST_SUCCEEDED(_, _, spellID)
     record("cast.playerSpellID", describe(spellID))
     if isSecret(spellID) then return end
-    if spellID == FEED_PET then texts.cast = { ["Feed Pet"] = true } end
     local cost = try(function()
         local costs = C_Spell.GetSpellPowerCost(spellID)
         if isSecret(costs) then return costs end

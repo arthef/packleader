@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window is next. Nothing is released. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window is built and waits for a check in the game. Nothing is released. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
@@ -10,7 +10,7 @@ Status: in development. The three bars and the warnings are built and checked in
 - **Links:** Repository https://github.com/arthef/packleader (public, MIT license). No download page yet.
 - **Screenshots and assets:** None yet
 
-## Planned features (1 to 7 and 9 are built in the test version)
+## Planned features (all are built in the test version)
 
 1. Target distance bar with the dead zone marked
 2. Auto-shot timer bar with a mark showing how long you can move without missing the shot
@@ -19,7 +19,7 @@ Status: in development. The three bars and the warnings are built and checked in
 5. Low ammo warning
 6. Aggro indicator for the target, as a bar and as a sign over the enemy
 7. Pet level, XP bar, hunger, and a feed button
-8. Small movable window with suggestions, such as new abilities the pet can learn
+8. Small movable window with suggestions: abilities the pet can learn, new hunter spells at your level, and unspent talent points
 9. Bar for the 5-second mana rule, showing when mana starts to regenerate
 10. Looks like the game's own interface. All items move together, and single ones can be split off
 

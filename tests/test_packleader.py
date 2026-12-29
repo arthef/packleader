@@ -51,6 +51,15 @@ function clickFeeds(keyDownSetting)
   local registered = onDown and "LeftButtonDown" or "LeftButtonUp"
   return b.clicks == registered and b.attr.type == "spell" and b.attr["target-slot"] ~= nil
 end
+petName, points, used, talents, trainer, services = "Rex", 50, 50, 0, 0, {}
+function UnitName() return petName end
+C_PetInfo.GetPetTrainingPoints=function() return points, used end
+C_ClassTalents={HasUnspentTalentPoints=function() return talents>0, talents, 0 end}
+C_Trainer={GetTrainerType=function() return trainer end}
+function GetNumTrainerServices() return #services end
+function GetTrainerServiceInfo(i) local s=services[i]; return s[1], s[3], 1, s[4], s[2] end
+function GetTrainerServiceCost(i) return services[i][5] end
+names[3044]="Arcane Shot"
 function warn() step(0.25) return shown("warnings") and words("warnings") or "" end
 UIParent, SlashCmdList = {GetCenter=function() return 500, 400 end}, {}
 plate = nil
@@ -70,7 +79,7 @@ local function object(name)
     elseif k=="IsShown" then return self.shown
     elseif k=="SetVertexColor" or k=="SetStatusBarColor" then self.color=a..","..b
     elseif k=="SetText" then self.words=a elseif k=="SetValue" then self.value=a
-    elseif k=="StartMoving" then self.moved=true elseif k=="GetCenter" then return 510, 380
+    elseif k=="StartMoving" then self.moved=true elseif k=="GetCenter" then return 510, 380 elseif k=="GetTop" then return 390
     elseif k=="GetPoint" then return "TOP", nil, "TOP", 11, -22
     elseif k=="SetPoint" then self.point={a,b,c,d,e}
     elseif k=="SetScript" then self["on"..a]=b
@@ -290,6 +299,60 @@ def test_sign_over_the_enemy():
     lua.eval("SlashCmdList.PACKLEADER")("enemy")
     lua.execute("step(0.1)")
     assert not lua.eval('shown("enemy")') and lua.eval('shown("aggro")')
+
+
+def test_suggestions():
+    lua = client()
+    text = lua.eval("""function() step(0.25); return shown("suggestions") and words("suggestions") end""")
+    assert text() is False  # not right after loading
+    lua.execute("step(6)")
+    assert text() == "- Visit a hunter trainer once to get told about new spells"
+    # a hunter trainer: level 30 hunter, one rank for later, one learned, one that needs something else
+    lua.execute("""services={{"Arcane Shot","Rank 3","available",28,1},{"Arcane Shot","Rank 4","available",30,1},
+        {"Scare Beast","Rank 1","used",14,1},{"Volley","Rank 1","unavailable",40,1},{"Trueshot","","unavailable",20,1}}
+        fire("TRAINER_SHOW")""")
+    text()
+    assert text() == "- New at the hunter trainer: Arcane Shot (Rank 4)"
+    lua.execute('services={}; fire("TRAINER_CLOSED")')
+    assert "Arcane Shot (Rank 4)" in text()
+    lua.execute("function UnitLevel(u) return u=='pet' and level or 40 end")
+    assert "Volley (Rank 1)" in text() and "Trueshot" not in text()
+    # another kind of trainer changes nothing
+    lua.execute("""services={{"Bows","","available",1,1}}; fire("TRAINER_SHOW")""")
+    text()
+    assert "Volley" in text() and "Bows" not in text()
+    # Beast Training
+    lua.execute('fire("TRAINER_CLOSED"); PackLeaderDB.trainerList={}; services={}; points=80')
+    assert text() == "- Open Beast Training once to see what Rex can learn"
+    lua.execute("""trainer=3; services={{"Bite","Rank 4","available",24,20},{"Claw","Rank 5","unavailable",32,10},
+        {"Dash","Rank 1","available",20,40},{"Growl","Rank 3","used",20,5}}; fire("TRAINER_SHOW")""")
+    text()
+    assert text() == "- Rex can learn: Bite (Rank 4)"  # Dash costs too much, Claw needs a higher level
+    lua.execute('fire("TRAINER_CLOSED"); services={}; level=32')
+    assert "Bite (Rank 4), Claw (Rank 5)" in text()
+    # closing hides these until there is something new
+    lua.execute("PL.Bars.suggestions.close:onOnClick()")
+    assert text() is False
+    lua.execute("talents=1")
+    assert text() == "- 1 unspent talent point"
+    lua.execute("combat=true")
+    assert text() is False
+    lua.execute("combat=false; petName='Fang'")
+    assert "what Fang can learn" in text()
+    lua.eval("SlashCmdList.PACKLEADER")("suggestions")
+    assert text() is False
+    # the last ability was learned and the list hides what is known
+    lua = client('PackLeaderDB={petLists={Rex={{name="Bite",rank="",level=1,cost=0}}},trainerList={}}; trainer=3')
+    lua.execute('step(6); fire("TRAINER_SHOW")')
+    text = lua.eval("""function() step(0.25); return shown("suggestions") end""")
+    text(), text()
+    assert not text()
+
+
+def test_suggestions_with_hidden_data():
+    lua = client("points=SECRET; petName=SECRET; trainer=SECRET; services={{SECRET,SECRET,SECRET,SECRET,SECRET}}")
+    lua.execute('C_ClassTalents.HasUnspentTalentPoints=function() return SECRET, SECRET, SECRET end; fire("TRAINER_SHOW"); step(6); step(1)')
+    assert lua.eval('words("suggestions")') == "- Visit a hunter trainer once to get told about new spells"
 
 
 def test_food_choice():

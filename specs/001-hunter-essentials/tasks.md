@@ -40,8 +40,9 @@
 
 ## Phase 6: Suggestions (US6)
 
-- [ ] T019 [US6] Pet ability data and suggestion logic with tests
-- [ ] T020 [US6] Movable suggestion window
+- [x] T019 [US6] Suggestion logic with tests: pet abilities, new hunter spells, unspent talent points (owner's choice, 2026-12-29)
+- [x] T020 [US6] Movable suggestion window
+- [ ] T031 [US6] In-game check of the suggestions
 
 ## Phase 7: Polish and release
 

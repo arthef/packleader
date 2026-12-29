@@ -93,7 +93,7 @@ The hunter sees the pet's level, experience progress, and hunger in one small pa
 
 ### User Story 6 - Get useful suggestions (Priority: P3)
 
-A small movable window lists things worth doing, such as new abilities the pet can learn at its level.
+A small movable window lists things worth doing, such as new abilities the pet can learn at its level, new hunter spells, and unspent talent points.
 
 **Why this priority**: It helps while leveling, but play works without it.
 
@@ -140,7 +140,7 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 - **FR-005**: The add-on MUST warn when ammo falls below a threshold that the player can change. The default is 200.
 - **FR-006**: The add-on MUST show whether the current target is attacking the hunter, the pet, or someone else, also on a sign over the enemy when name plates are on.
 - **FR-007**: The add-on MUST show the pet's level, experience progress, and hunger, and provide a feed button that works out of combat.
-- **FR-008**: The add-on MUST provide a movable suggestion window that includes trainable pet abilities, and that the player can dismiss.
+- **FR-008**: The add-on MUST provide a movable suggestion window that lists trainable pet abilities, new hunter spells at the hunter's level, and unspent talent points, and that the player can dismiss.
 - **FR-009**: Every visible element MUST be movable and able to be turned off, and its position MUST be kept between sessions. By default all elements move together; the player can split off single ones.
 - **FR-010**: The add-on MUST be inactive on characters that are not hunters.
 - **FR-011**: When the game hides needed data, the add-on MUST NOT show a guessed value as fact.

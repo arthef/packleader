@@ -186,3 +186,53 @@ function Read.itemIcon(item) return call(C_Item.GetItemIconByID, item) end
 function Read.targetPlate()
     return C_NamePlate and call(C_NamePlate.GetNamePlateForUnit, "target") or nil
 end
+
+local PET_TRAINER, CLASS_TRAINER = 3, 0
+-- A class trainer that lists one of these is a hunter trainer: Raptor Strike, Hunter's Mark,
+-- Arcane Shot, Serpent Sting, Aspect of the Hawk, Multi-Shot, Mend Pet.
+local HUNTER_SPELLS = { 2973, 1130, 3044, 1978, 13165, 2643, 136 }
+
+-- What the open trainer window lists: "pet" or "hunter" and the abilities, or nil.
+function Read.trainerList()
+    local kind, count = call(C_Trainer and C_Trainer.GetTrainerType), call(GetNumTrainerServices)
+    if (kind ~= PET_TRAINER and kind ~= CLASS_TRAINER) or not count then return nil end
+    local isHunter = {}
+    for _, id in ipairs(HUNTER_SPELLS) do
+        local name = call(C_Spell.GetSpellName, id)
+        if name then isHunter[name] = true end
+    end
+    local list, found = {}, false
+    for i = 1, count do
+        local ok, name, state, _, level, rank = pcall(GetTrainerServiceInfo, i)
+        name, state = ok and visible(name), visible(state)
+        if not name then return nil end -- names still loading; ask again
+        found = found or isHunter[name]
+        if state == "available" or state == "unavailable" or state == "used" then
+            list[#list + 1] = {
+                name = name, rank = visible(rank), level = visible(level) or 0, kind = state,
+                cost = call(GetTrainerServiceCost, i) or 0,
+            }
+        end
+    end
+    if kind == PET_TRAINER then return "pet", list end
+    if found then return "hunter", list end
+    return nil
+end
+
+function Read.petName() return call(UnitName, "pet") end
+
+-- Training points that the pet has left
+function Read.petPoints()
+    local ok, total, used = pcall(C_PetInfo.GetPetTrainingPoints)
+    total, used = ok and visible(total), visible(used)
+    return total and used and math.max(total - used, 0) or nil
+end
+
+function Read.talentPoints()
+    local ok, _, class, spec = pcall(C_ClassTalents and C_ClassTalents.HasUnspentTalentPoints)
+    if not ok then return nil end
+    class, spec = visible(class), visible(spec)
+    return (class or spec) and (class or 0) + (spec or 0) or nil
+end
+
+function Read.hunterLevel() return call(UnitLevel, "player") end

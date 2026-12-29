@@ -69,6 +69,45 @@ local function updateWarnings(now)
     display("warnings", list[1] and list, Bars.showWarnings)
 end
 
+local trainerOpen, emptyReads, suggested = false, 0, {}
+
+-- Remembers the list in an open Beast Training or hunter trainer window.
+local function rememberTrainer(pet)
+    if not trainerOpen then return end
+    local kind, raw = Read.trainerList()
+    if not kind then return end
+    -- The list is empty for a moment while the window opens and closes.
+    emptyReads = raw[1] and 0 or emptyReads + 1
+    if emptyReads == 1 then return end
+    if kind == "hunter" then
+        PL.db.trainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
+    elseif pet then
+        PL.db.petLists[pet.name] = PL.Suggestions.remember(raw, pet.level, Read.petPoints())
+    end
+end
+
+local function updateSuggestions(now)
+    local list
+    if now >= readyAt and Read.inCombat() == false and not Read.isDead() then
+        local pet, name = Read.pet(), Read.petName()
+        if pet then pet = name and { name = name, level = pet.level } or nil end
+        rememberTrainer(pet)
+        list = PL.Suggestions.list({
+            pet = pet, petPoints = pet and Read.petPoints(), petList = pet and PL.db.petLists[pet.name],
+            hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList, talentPoints = Read.talentPoints(),
+        }, PL.db.dismissed)
+    end
+    suggested = list or {}
+    display("suggestions", suggested[1] and suggested, Bars.showSuggestions)
+end
+
+local function dismiss()
+    if unlocked then return end
+    for _, s in ipairs(suggested) do PL.db.dismissed[s.id] = true end
+    Bars.suggestions:Hide()
+    say("closed. Suggestions come back when there is something new.")
+end
+
 local function update(_, elapsed)
     if unlocked then return end
     local now = GetTime()
@@ -84,6 +123,7 @@ local function update(_, elapsed)
         updatePet(now, sinceWarnings)
         sinceWarnings = 0
         updateWarnings(now)
+        updateSuggestions(now)
     end
 end
 
@@ -109,6 +149,8 @@ function handlers.PLAYER_DEAD()
     shot:stop()
     aspect:lost()
 end
+function handlers.TRAINER_SHOW() trainerOpen, emptyReads = true, 0 end
+function handlers.TRAINER_CLOSED() trainerOpen = false end
 function handlers.PLAYER_ENTERING_WORLD() readyAt = GetTime() + LOADING_PAUSE end
 
 local function setUnlocked(on)
@@ -126,6 +168,7 @@ end
 local NAMES = {
     distance = { "range", "distance bar is " }, shot = { "shot", "shot bar is " }, mana = { "mana", "mana bar is " },
     aggro = { "aggro", "aggro bar is " }, enemy = { "enemy", "aggro sign over the enemy is " }, pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
+    suggestions = { "suggestions", "suggestions are " },
 }
 
 local function command(input)
@@ -148,10 +191,11 @@ local function command(input)
     elseif NAMES[word] then
         local key, label = NAMES[word][1], NAMES[word][2]
         PL.db.off[key] = not PL.db.off[key] or nil
+        if key == "suggestions" then PL.db.dismissed = {} end
         if unlocked then Bars.setUnlocked(true) end
         say(label .. (PL.db.off[key] and "off." or "on."))
     else
-        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, aggro, enemy, pet, warnings.")
+        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, aggro, enemy, pet, warnings, suggestions.")
     end
 end
 
@@ -165,10 +209,13 @@ local function start()
     PL.db.off = PL.db.off or {}
     PL.db.ammoLimit = PL.db.ammoLimit or DEFAULT_AMMO_LIMIT
     readyAt = GetTime() + LOADING_PAUSE
+    PL.db.petLists = PL.db.petLists or {}
+    PL.db.dismissed = PL.db.dismissed or {}
     Bars.create()
+    Bars.createSuggestions(dismiss)
     -- An unknown event name raises an error on this client, so register safely.
     for _, name in ipairs({ "PLAYER_SWING", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ENTERING_WORLD",
-        "PLAYER_REGEN_DISABLED" }) do
+        "PLAYER_REGEN_DISABLED", "TRAINER_SHOW", "TRAINER_CLOSED" }) do
         pcall(events.RegisterEvent, events, name)
     end
     events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
