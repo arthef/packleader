@@ -190,31 +190,52 @@ local NAMES = {
     suggestions = { "suggestions", "suggestions are " },
 }
 
+local actions = {}
+
+function actions.isOn(key) return not PL.db.off[key] end
+
+function actions.setOn(key, on)
+    PL.db.off[key] = not on or nil
+    if key == "suggestions" then PL.db.dismissed = {} end
+    if unlocked then Bars.setUnlocked(true) end
+end
+
+function actions.ammo() return PL.db.ammoLimit end
+function actions.setAmmo(limit) PL.db.ammoLimit = limit end
+
+function actions.move()
+    if Read.inCombat() ~= false then return say("not during a fight.") end
+    setUnlocked(not unlocked)
+    say(unlocked and "drag any item to move all of them. Right-click an item to move it "
+        .. "on its own, and again to put it back. Type /packleader move when you are done." or "locked.")
+end
+
+function actions.reset()
+    if Read.inCombat() ~= false then return say("not during a fight.") end
+    PL.db.positions = {}
+    Bars.placeAll()
+    if unlocked then Bars.setUnlocked(true) end
+    say("everything is back in its first place.")
+end
+
 local function command(input)
     local word, value = (input or ""):lower():match("^%s*(%S*)%s*(%S*)")
-    if (word == "move" or word == "reset") and Read.inCombat() ~= false then
-        say("not during a fight.")
-    elseif word == "move" then
-        setUnlocked(not unlocked)
-        say(unlocked and "drag any item to move all of them. Right-click an item to move it "
-            .. "on its own, and again to put it back. Type /packleader move when you are done." or "locked.")
-    elseif word == "reset" then
-        PL.db.positions = {}
-        Bars.placeAll()
-        if unlocked then Bars.setUnlocked(true) end
-        say("everything is back in its first place.")
+    if word == "" and PL.Options.id then
+        if Read.inCombat() ~= false then return say("not during a fight.") end
+        Settings.OpenToCategory(PL.Options.id)
+    elseif word == "move" or word == "reset" then
+        actions[word]()
     elseif word == "ammo" then
         local limit = value:match("^%d+$") and tonumber(value)
-        if limit then PL.db.ammoLimit = limit end
+        if limit then actions.setAmmo(limit) end
         say("the ammo warning starts below " .. PL.db.ammoLimit .. ".")
     elseif NAMES[word] then
         local key, label = NAMES[word][1], NAMES[word][2]
-        PL.db.off[key] = not PL.db.off[key] or nil
-        if key == "suggestions" then PL.db.dismissed = {} end
-        if unlocked then Bars.setUnlocked(true) end
-        say(label .. (PL.db.off[key] and "off." or "on."))
+        actions.setOn(key, not actions.isOn(key))
+        say(label .. (actions.isOn(key) and "on." or "off."))
     else
-        say("/packleader move, reset, ammo 200, or turn on and off: distance, shot, mana, aggro, enemy, pet, warnings, suggestions.")
+        say("/packleader opens the settings. Or type /packleader move, reset, ammo 200, or turn on and off: "
+            .. "distance, shot, mana, aggro, enemy, pet, warnings, suggestions.")
     end
 end
 
@@ -232,6 +253,8 @@ local function start()
     PL.db.dismissed = PL.db.dismissed or {}
     Bars.create()
     Bars.createSuggestions(dismiss)
+    -- The commands still work if this client refuses the settings page.
+    if not pcall(PL.Options.create, actions) then PL.Options.id = nil end
     -- An unknown event name raises an error on this client, so register safely.
     for _, name in ipairs({ "PLAYER_SWING", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ENTERING_WORLD",
         "PLAYER_REGEN_DISABLED", "TRAINER_SHOW", "TRAINER_CLOSED" }) do

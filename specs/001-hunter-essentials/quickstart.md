@@ -57,3 +57,10 @@ Each login or `/reload` starts a new recording and keeps the last five.
 4. Visit a pet trainer. The window lists what is new there. Compare all lists with the game's own windows.
 5. Close the window with the X. It stays away until there is something new.
 6. For a pet that lacks a rank of Bite, Claw, Dash, or another ability of its family, the window names beasts to tame. After you learned the rank from one and opened Beast Training, that line goes away.
+
+## In-game check (phase 7)
+
+1. Type `/packleader` outside a fight. The settings open on one screen, also found under Options, AddOns, PackLeader.
+2. Untick each item and tick it again. It goes away and comes back.
+3. Move the low ammo slider above your ammo count. The warning appears within a second. At 0 it never appears.
+4. Click Move items. The options close and the items can be dragged. Reset positions puts them back.

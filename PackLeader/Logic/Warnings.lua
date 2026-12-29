@@ -23,7 +23,9 @@ function Warnings.list(s)
             warn("Aspect of the Hawk is not active")
         end
     end
-    if s.ammo == 0 then
+    if s.ammoLimit == 0 then
+        return out -- turned off
+    elseif s.ammo == 0 then
         warn("No ammo")
     elseif s.ammo and s.ammo < s.ammoLimit then
         warn("Low ammo: " .. s.ammo)

@@ -70,6 +70,20 @@ C_SpellBook.GetNumSpellBookSkillLines=function() return 1 end
 C_SpellBook.GetSpellBookSkillLineInfo=function() return {itemIndexOffset=0, numSpellBookItems=#book} end
 C_SpellBook.GetSpellBookItemName=function(i, bank) local e=(bank==1 and petBook or book)[i]; return e[1], e[2] end
 C_SpellBook.GetSpellBookItemType=function(i, bank) return (bank==1 and petBook or book)[i][3] or 1 end
+-- The game's settings functions, with the argument order from Blizzard_Settings.lua (build 71619).
+settings, buttons, opened = {}, {}, nil
+Settings={VarType={Boolean="boolean",Number="number"},
+  RegisterVerticalLayoutCategory=function(n) return {GetID=function() return 77 end}, {AddInitializer=function(_, b) buttons[b.text]=b.click end} end,
+  RegisterProxySetting=function(c, var, kind, name, default, get, set)
+    assert(type(get())==kind and type(default)==kind and type(name)=="string"); settings[var]={get=get, set=set}; return settings[var] end,
+  CreateCheckbox=function(c, s, tip) assert(s.get and type(tip)=="string") end,
+  CreateSliderOptions=function() return {SetLabelFormatter=function(_, f) assert(f) end} end,
+  CreateSlider=function(c, s, o, tip) assert(s.get and o and type(tip)=="string") end,
+  RegisterAddOnCategory=function() end, OpenToCategory=function(id) opened=id end}
+MinimalSliderWithSteppersMixin={Label={Right=2}}
+function CreateSettingsButtonInitializer(name, text, click, tip, search) assert(search ~= nil); return {text=text, click=click} end
+SettingsPanel={}
+function HideUIPanel() end
 function warn() step(0.25) return shown("warnings") and words("warnings") or "" end
 UIParent, SlashCmdList = {GetCenter=function() return 500, 400 end}, {}
 plate = nil
@@ -271,6 +285,33 @@ def test_warnings():
     assert warn() == "No ammo"
     lua.eval("SlashCmdList.PACKLEADER")("warnings")
     assert warn() == ""
+
+
+def test_settings_page():
+    lua = client(always_show=True)
+    lua.execute("step(0.3)")
+    cmd = lua.eval("SlashCmdList.PACKLEADER")
+    cmd("")
+    assert lua.eval("opened") == 77
+    assert len(list(lua.eval("settings").keys())) == 9
+    lua.execute("settings.PackLeader_mana.set(false); step(0.3)")
+    assert not lua.eval('shown("mana")') and not lua.eval("settings.PackLeader_mana.get()")
+    cmd("mana")
+    lua.execute("step(0.3)")
+    assert lua.eval('shown("mana")') and lua.eval("settings.PackLeader_mana.get()")
+    lua.execute("settings.PackLeader_ammo.set(1000); step(6)")
+    assert lua.eval("warn")() == "Low ammo: 900"
+    lua.execute("settings.PackLeader_ammo.set(0); ammo=0")
+    assert lua.eval("warn")() == ""
+    lua.execute('buttons["Move items"]()')
+    assert lua.eval('words("shot")') == "Auto shot" and "drag any item" in lua.eval("said[#said]")
+    lua.execute('buttons["Move items"](); buttons["Reset positions"](); opened=nil; combat=true')
+    cmd("")
+    assert lua.eval("opened") is None and "not during a fight" in lua.eval("said[#said]")
+    # without the game's settings functions, the commands still work
+    lua = client("Settings=nil")
+    lua.eval("SlashCmdList.PACKLEADER")("")
+    assert "/packleader move" in lua.eval("said[#said]")
 
 
 def test_hidden_data_gives_no_warning():

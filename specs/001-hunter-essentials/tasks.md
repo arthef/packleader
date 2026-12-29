@@ -49,6 +49,7 @@
 ## Phase 7: Polish and release
 
 - [ ] T025 Show the bars only during a fight: set `PL.ALWAYS_SHOW` to false in PackLeader/Core.lua (owner, 2026-12-29)
-- [ ] T021 One-screen settings
+- [x] T021 One-screen settings in the game's own options
+- [ ] T034 In-game check of T021
 - [ ] T022 60-minute session check (SC-005)
 - [ ] T023 Release files, screenshots, and WEBSITE_BRIEF.md

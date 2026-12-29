@@ -4,11 +4,15 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.6.2"
+local TEST_VERSION = "0.7.0"
 local saw, seenAway
 local TASKS = {
-    { "Suggestions: a green headline with small gray details below it",
+    { "/packleader opens the settings, all on one screen",
         function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
+    { "Settings: untick an item and it goes, tick it and it comes back",
+        function() return false end },
+    { "Settings: Move items and Reset positions work",
+        function() return false end },
     { "Dismiss your pet: the beasts to tame stay in the window",
         function() return seenAway end },
     { "Tame one of them and learn it: Beast Training then offers that rank",
@@ -330,7 +334,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.7.1", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.7.2", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

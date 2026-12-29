@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window is checked too; its newest part, beasts to tame, waits for a check in the game. Nothing is released. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window is checked too; its newest part, beasts to tame, waits for a check in the game, and so does the settings page. Nothing is released. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
@@ -22,6 +22,7 @@ Status: in development. The three bars and the warnings are built and checked in
 8. Small movable window with suggestions: abilities the pet can learn, beasts to tame for abilities it lacks (English clients), new hunter spells at your level, and unspent talent points
 9. Bar for the 5-second mana rule, showing when mana starts to regenerate
 10. Looks like the game's own interface. All items move together, and single ones can be split off
+11. All settings on one screen in the game's own options
 
 ## Latest release highlights
 

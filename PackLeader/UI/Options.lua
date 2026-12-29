@@ -1,0 +1,42 @@
+-- The settings page in the game's own options, under AddOns. Everything fits on one screen.
+local _, PL = ...
+
+local Options = {}
+PL.Options = Options
+
+local ITEMS = {
+    { "range", "Distance bar", "Shows melee, dead zone, shooting range, or too far." },
+    { "shot", "Auto shot bar", "Fills until the next auto shot. The mark shows when to stand still." },
+    { "mana", "5-second rule bar", "Counts down until your mana starts to come back." },
+    { "aggro", "Aggro bar", "Shows who your target is attacking." },
+    { "enemy", "Aggro sign over the enemy", "The same, above your target. Needs enemy name plates." },
+    { "pet", "Pet panel", "Level, experience, mood, and a button that feeds your pet." },
+    { "warnings", "Warnings", "Growl, wrong aspect, and low ammo." },
+    { "suggestions", "Suggestions", "New abilities, beasts to tame, and unspent talent points. "
+        .. "Turning this off and on brings back what you closed." },
+}
+local AMMO_MAX, AMMO_STEP = 2000, 50
+
+-- actions: isOn(key), setOn(key, on), ammo(), setAmmo(n), move(), reset()
+function Options.create(actions)
+    local category, layout = Settings.RegisterVerticalLayoutCategory("PackLeader")
+    for _, item in ipairs(ITEMS) do
+        local key = item[1]
+        local setting = Settings.RegisterProxySetting(category, "PackLeader_" .. key, Settings.VarType.Boolean, item[2], true,
+            function() return actions.isOn(key) end, function(on) actions.setOn(key, on) end)
+        Settings.CreateCheckbox(category, setting, item[3])
+    end
+    local ammo = Settings.RegisterProxySetting(category, "PackLeader_ammo", Settings.VarType.Number, "Low ammo warning below",
+        200, actions.ammo, actions.setAmmo)
+    local range = Settings.CreateSliderOptions(0, AMMO_MAX, AMMO_STEP)
+    range:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right)
+    Settings.CreateSlider(category, ammo, range, "How many arrows or bullets are left when the warning starts. 0 turns it off.")
+    layout:AddInitializer(CreateSettingsButtonInitializer("Positions", "Move items", function()
+        HideUIPanel(SettingsPanel)
+        actions.move()
+    end, "Drag any item to move all of them. Right-click an item to move it on its own.", false))
+    layout:AddInitializer(CreateSettingsButtonInitializer("", "Reset positions", actions.reset,
+        "Puts everything back in its first place.", false))
+    Settings.RegisterAddOnCategory(category)
+    Options.id = category:GetID()
+end
