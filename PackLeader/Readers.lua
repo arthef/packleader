@@ -247,7 +247,30 @@ function Read.isEnglish()
     return locale == "enUS" or locale == "enGB"
 end
 
-function Read.petName() return call(UnitName, "pet") end
+-- nil also while the game does not know the name yet
+function Read.petName()
+    local name = call(UnitName, "pet")
+    return name ~= UNKNOWNOBJECT and name or nil
+end
+
+-- The names of all pets the hunter owns, as a set: the current one and the ones in the stable.
+-- Only at a stable master, because the game may not know the stable elsewhere. nil when not sure.
+function Read.ownedPets()
+    if not flag(C_StableInfo and C_StableInfo.IsAtStableMaster) then return nil end
+    local names = {}
+    for slot = 1, Constants.PetConsts.NUM_PET_SLOTS_HUNTER do
+        local ok, info = pcall(C_StableInfo.GetStablePetInfo, slot)
+        -- An empty first slot can also mean that the pet is only dismissed.
+        if not ok or slot == 1 and info == nil then return nil end
+        if info ~= nil then
+            info = visible(info)
+            local name = info and visible(info.name)
+            if not name then return nil end
+            names[name] = true
+        end
+    end
+    return next(names) and names or nil
+end
 
 -- Training points that the pet has left
 function Read.petPoints()

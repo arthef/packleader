@@ -59,8 +59,9 @@ local function join(names)
     return table.concat(shown, ", ") .. (more > 0 and " and " .. more .. " more" or "")
 end
 
--- s: pet { name, level }, petPoints, petList, petKnown, hunterLevel, trainerList, hunterKnown, petTrainerList,
--- missing (from Beasts.missing, for the pet named tameFor), talentPoints. The known lists are spells by name with their highest rank, nil when hidden.
+-- s: pet { name, level }, petPoints, petList, petKnown, missing (from Beasts.missing), hunterLevel, trainerList,
+-- hunterKnown, petTrainerList, talentPoints. The pet is the one whose tab is shown; it can be away.
+-- The known lists are spells by name with their highest rank, nil when hidden.
 -- Returns { ids, head, detail, ready } entries. ready: the hunter has it, and only the pet still has to
 -- learn it. An entry stays away while all of its ids are dismissed, so
 -- learning one of two dismissed abilities does not bring back the other.
@@ -82,14 +83,14 @@ function Suggestions.list(s, dismissed)
     for _, m in ipairs(s.missing or {}) do
         if m.learned then
             taught[m.name] = m.rank
-            suggest("teach " .. s.tameFor .. " ", { m.name .. " " .. m.rank },
+            suggest("teach " .. s.pet.name .. " ", { m.name .. " " .. m.rank },
                 ("Learned %s (Rank %d)"):format(m.name, m.rank),
-                "teach it to " .. s.tameFor .. " with Beast Training", true)
+                "teach it to " .. s.pet.name .. " with Beast Training", true)
         end
     end
     if s.pet and s.petPoints then
         if s.petList then
-            local names = learnable(s.petList, s.petKnown, s.pet.level, s.petPoints, s.pet.name == s.tameFor and taught)
+            local names = learnable(s.petList, s.petKnown, s.pet.level, s.petPoints, taught)
             if names[1] then
                 suggest("pet " .. s.pet.name .. " ", names, s.pet.name .. " can learn", join(names), true)
             end
@@ -97,12 +98,11 @@ function Suggestions.list(s, dismissed)
             suggest("look ", { s.pet.name }, "Open Beast Training once", "to see what " .. s.pet.name .. " can learn")
         end
     end
-    -- Also while that pet is away, because taming needs that.
     local shown = #out
     for _, m in ipairs(s.missing or {}) do
         if #out - shown == PL.Beasts.MAX then break end
         if not m.learned then
-            suggest("tame " .. s.tameFor .. " ", { m.name .. " " .. m.rank },
+            suggest("tame " .. s.pet.name .. " ", { m.name .. " " .. m.rank },
                 ("Tame for %s (Rank %d)"):format(m.name, m.rank), m.from)
         end
     end

@@ -56,6 +56,13 @@ function clickFeeds(keyDownSetting)
 end
 petName, points, used, talents, trainer, services = "Rex", 50, 50, 0, 0, {}
 function UnitName() return petName end
+clock = 1000
+function time() clock=clock+1; return clock end
+UNKNOWNOBJECT="Unknown"
+Constants={PetConsts={NUM_PET_SLOTS_HUNTER=3}}
+atStable, stable = false, {}
+C_StableInfo={IsAtStableMaster=function() return atStable end, GetStablePetInfo=function(i) return stable[i] end}
+function tab(i) return PL.Bars.suggestions.tabs[i] end
 family, locale = nil, "enUS"
 function UnitCreatureFamily() return family, 1 end
 function GetLocale() return locale end
@@ -502,7 +509,10 @@ def test_abilities_from_wild_beasts():
     lua.execute("pet=false")
     assert text() == before
     lua.execute("pet=true; petName='Black Ravager'; family='Wolf'; petBook={}; points=60")
-    assert "what Black Ravager can learn" in text() and before in text()
+    assert text() == before  # it gets a tab of its own
+    lua.execute("tab(2):onOnClick('LeftButton')")
+    assert "what Black Ravager can learn" in text() and "Tame for" not in text()
+    lua.execute("tab(1):onOnClick('LeftButton')")
     lua.execute("pet=false; step(1); petName='Rex'; family='Cat'; pet=true; points=50; "
                 "petBook={{'Bite','Rank 2'},{'Claw','Rank 3'},{'Cower','Rank 3'},{'Growl','Rank 3'}}")
     assert text() == before
@@ -568,6 +578,73 @@ def test_learning_from_a_beast():
     # a higher rank is still to be tamed for
     lua.execute('level=33; function UnitLevel() return 33 end')
     assert text().startswith("- Tame for Bite (Rank 5)")
+
+
+def test_a_tab_for_each_pet():
+    """Artur, 2026-12-29: taming the Elder Ashenvale Bear for Claw 4 replaced the suggestions for the cat."""
+    lua = client("""level=27; family="Cat"; petBook={{"Bite","Rank 4"},{"Claw","Rank 3"},{"Cower","Rank 3"}}
+        names[901]="Claw"; subtext[901]="Rank 4"; points=135; used=57
+        PackLeaderDB={trainerList={},petLists={Rex={{name="Claw",rank="Rank 3",level=16,cost=0}}},tameFor={name="Old"}}""")
+    text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+    pets = lambda: sorted(lua.eval("PackLeaderDB.pets").keys())  # noqa: E731
+    tab = lua.eval("tab")
+    lua.execute("step(6)")
+    cat = text()
+    assert cat.startswith("- Tame for Claw (Rank 4)") and tab(1) is None and pets() == ["Rex"]
+    # the cat is in the stable, and the bear is tamed. Its name is not known at once.
+    lua.execute("pet=false; step(1); pet=true; petName='Unknown'; family='Bear'; level=25; petBook={{'Claw','Rank 4'}}; points=0; used=0")
+    assert text() == cat and pets() == ["Rex"]
+    lua.execute("""petName="Bear"; trainer=3; services={{"Claw","Rank 4","available",24,10}}; fire("TRAINER_SHOW")""")
+    text()
+    assert text() == cat and pets() == ["Bear", "Rex"]  # also with the bear's own Beast Training list
+    assert [tab(1).text.words, tab(2).text.words] == ["Rex", "Bear"] and tab(1).shown and tab(2).shown
+    lua.execute('fire("TRAINER_CLOSED"); services={}; fire("LEARNED_SPELL_IN_SKILL_LINE", 901)')
+    text()
+    assert text() == "- Learned Claw (Rank 4): teach it to Rex with Beast Training"
+    # the bear's tab
+    lua.execute("tab(2):onOnClick('LeftButton')")
+    assert "Tame for Bite" in text() and "Rex" not in text()
+    lua.execute("tab(1):onOnClick('LeftButton')")
+    assert "teach it to Rex" in text()
+    # moving hides the tabs, and they come back
+    lua.eval("SlashCmdList.PACKLEADER")("move")
+    assert not tab(1).shown
+    lua.eval("SlashCmdList.PACKLEADER")("move")
+    text()
+    assert tab(1).shown
+    # at the stable: unsure while the first slot is empty or hidden, then the released bear is gone
+    lua.execute("atStable=true; pet=false; stable={nil,{name='Rex'}}")
+    text()
+    lua.execute("stable={{name=SECRET},{name='Rex'}}")
+    text()
+    assert pets() == ["Bear", "Rex"]
+    lua.execute("stable={{name='Rex'}}")
+    assert "teach it to Rex" in text() and pets() == ["Rex"] and not tab(1).shown
+    # a right-click removes a tab; the next one comes to the front
+    lua.execute("atStable=false; pet=true")
+    text()
+    assert pets() == ["Bear", "Rex"]
+    lua.execute("tab(1):onOnClick('RightButton')")
+    assert text() is False and pets() == ["Bear"] and "off the suggestions" in lua.eval("said[#said]")
+    # never more than four, and the front one stays
+    for name in ("A", "B", "C", "D", "E"):
+        lua.execute(f"petName='{name}'")
+        text()
+    assert len(pets()) == 4 and "Bear" in pets() and "E" in pets()
+
+
+def test_nothing_new_for_the_chosen_pet():
+    lua = client("""level=10; family="Cat"; petBook={{"Bite","Rank 2"},{"Claw","Rank 2"},{"Cower","Rank 1"}}; used=50
+        PackLeaderDB={trainerList={},petLists={Rex={}}}""")
+    text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+    lua.execute("step(6)")
+    assert text() is False
+    lua.execute("petName='Fang'; points=80")
+    assert text() == "- Nothing new for this pet"
+    lua.execute("tab(2):onOnClick('LeftButton')")
+    assert "what Fang can learn" in text()
+    lua.execute("PL.Bars.suggestions.close:onOnClick()")
+    assert text() is False  # the X closes the suggestions of all pets
 
 
 def test_real_pet_trainer_list():

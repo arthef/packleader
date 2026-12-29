@@ -80,6 +80,7 @@ local function showLabel(f)
         l.head:Hide()
         l.detail:Hide()
     end
+    for _, tab in ipairs(f.tabs or {}) do tab:Hide() end
     f.text:SetText(f.label .. (PL.db.positions[f.key] and " (on its own)" or ""))
 end
 

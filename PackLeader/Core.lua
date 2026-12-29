@@ -82,7 +82,7 @@ local function rememberTrainer(pet)
     elseif kind == "petTrainer" then
         PL.db.petTrainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
     elseif pet then
-        PL.db.petLists[pet.name] = PL.Suggestions.remember(raw, pet.level, Read.petPoints())
+        PL.db.petLists[pet.name] = PL.Suggestions.remember(raw, pet.level, pet.points)
     end
 end
 
@@ -109,38 +109,111 @@ local function rememberLearned(suggestedRanks)
     end
 end
 
+local MAX_TABS = 4
 local tameRanks = {}
+
+local function forgetPet(name)
+    PL.db.pets[name], PL.db.petLists[name] = nil, nil
+    if PL.db.tab == name then PL.db.tab = nil end
+end
+
+-- Remembers each pet, so that a beast tamed only to learn from it does not replace the hunter's own pet.
+local function rememberPet(pet)
+    if pet and pet.family and pet.level and pet.known then
+        local old = PL.db.pets[pet.name]
+        PL.db.pets[pet.name] = {
+            name = pet.name, level = pet.level, family = pet.family, known = pet.known, points = pet.points,
+            order = old and old.order or time(),
+        }
+    end
+    -- A stable master shows which pets are left.
+    local owned = Read.ownedPets()
+    if owned and (not pet or owned[pet.name]) then
+        for name in pairs(PL.db.pets) do
+            if not owned[name] then forgetPet(name) end
+        end
+    end
+end
+
+-- The names of the pets with a tab, oldest first. The chosen tab stays in front until the
+-- player picks another, also while another pet is out.
+local function petTabs(pet)
+    local names = {}
+    for name in pairs(PL.db.pets) do names[#names + 1] = name end
+    table.sort(names, function(a, b)
+        local x, y = PL.db.pets[a].order, PL.db.pets[b].order
+        if x ~= y then return x < y end
+        return a < b
+    end)
+    if #names > MAX_TABS then
+        for i, name in ipairs(names) do
+            if name ~= PL.db.tab and not (pet and pet.name == name) then
+                forgetPet(name)
+                table.remove(names, i)
+                break
+            end
+        end
+    end
+    if not PL.db.pets[PL.db.tab or ""] then
+        PL.db.tab = pet and PL.db.pets[pet.name] and pet.name or names[1]
+    end
+    return names
+end
+
+-- What one pet still can learn. The pet that is out is read now, so hidden data gives no claims.
+local function suggestFor(pet, general)
+    local s = {}
+    for key, value in pairs(general) do s[key] = value end
+    if pet then
+        s.pet, s.petPoints, s.petKnown, s.petList = pet, pet.points, pet.known, PL.db.petLists[pet.name]
+        if Read.isEnglish() then
+            s.missing = PL.Beasts.missing(pet, pet.known, s.petList, s.hunterLevel, PL.db.learned)
+        end
+    end
+    return PL.Suggestions.list(s, PL.db.dismissed), s.missing or {}
+end
 
 local function updateSuggestions(now)
     -- Outside a fight once a second is enough; a fight hides the window at once.
     if now < nextSuggestions and Read.inCombat() == false then return end
     nextSuggestions = now + SUGGESTION_INTERVAL
-    local list
-    if now >= readyAt and Read.inCombat() == false and not Read.isDead() then
-        local pet, name = Read.pet(), Read.petName()
-        if pet then pet = name and { name = name, level = pet.level, family = Read.petFamily() } or nil end
-        rememberTrainer(pet)
-        local petList, petKnown = pet and PL.db.petLists[pet.name], pet and Read.petKnown()
-        -- Taming needs the pet to be away, so remember for which pet the beasts are.
-        if pet and petList and petKnown and pet.family then
-            PL.db.tameFor = { name = pet.name, level = pet.level, family = pet.family, known = petKnown }
-        end
-        local tameFor = PL.db.tameFor
-        if pet and petList and not (petKnown and pet.family) then tameFor = nil end
-        rememberLearned(tameRanks)
-        local missing = tameFor and Read.isEnglish() and PL.Beasts.missing(tameFor, tameFor.known,
-            PL.db.petLists[tameFor.name], Read.hunterLevel(), PL.db.learned)
-        tameRanks = {}
-        for _, m in ipairs(missing or {}) do tameRanks[m.name] = m.rank end
-        list = PL.Suggestions.list({
-            pet = pet, petPoints = pet and Read.petPoints(), petList = petList, petKnown = petKnown,
-            missing = missing or nil, tameFor = tameFor and tameFor.name, hunterKnown = Read.hunterKnown(),
-            hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList,
-            petTrainerList = PL.db.petTrainerList, talentPoints = Read.talentPoints(),
-        }, PL.db.dismissed)
+    suggested = {}
+    if now < readyAt or Read.inCombat() ~= false or Read.isDead() then return Bars.suggestions:Hide() end
+    local pet, name = Read.pet(), Read.petName()
+    pet = pet and name and {
+        name = name, level = pet.level, family = Read.petFamily(), known = Read.petKnown(), points = Read.petPoints(),
+    } or nil
+    rememberTrainer(pet)
+    rememberPet(pet)
+    rememberLearned(tameRanks)
+    local tabs, general = petTabs(pet), {
+        hunterLevel = Read.hunterLevel(), hunterKnown = Read.hunterKnown(), trainerList = PL.db.trainerList,
+        petTrainerList = PL.db.petTrainerList, talentPoints = Read.talentPoints(),
+    }
+    tameRanks = {}
+    local shown = nil
+    for _, tab in ipairs(tabs) do
+        local list, missing = suggestFor(pet and pet.name == tab and pet or PL.db.pets[tab], general)
+        for _, m in ipairs(missing) do tameRanks[m.name] = math.max(tameRanks[m.name] or 0, m.rank) end
+        for _, s in ipairs(list) do suggested[#suggested + 1] = s end
+        if tab == PL.db.tab then shown = list end
     end
-    suggested = list or {}
-    display("suggestions", suggested[1] and suggested, Bars.showSuggestions)
+    if not shown then -- no pet is remembered yet
+        shown = suggestFor(pet, general)
+        suggested = shown
+    end
+    display("suggestions", suggested[1] and shown, function(list) Bars.showSuggestions(list, tabs, PL.db.tab) end)
+end
+
+local function pickTab(name, forget)
+    if unlocked then return end
+    if forget then
+        forgetPet(name)
+        say(name .. " is off the suggestions. It comes back when you call it.")
+    else
+        PL.db.tab = name
+    end
+    nextSuggestions = 0
 end
 
 local function dismiss()
@@ -294,8 +367,10 @@ local function start()
     PL.db.petLists = PL.db.petLists or {}
     PL.db.dismissed = PL.db.dismissed or {}
     PL.db.learned = PL.db.learned or {}
+    PL.db.pets = PL.db.pets or {}
+    PL.db.tameFor = nil -- from 0.8.3 and earlier, which knew only one pet
     Bars.create()
-    Bars.createSuggestions(dismiss)
+    Bars.createSuggestions(dismiss, pickTab)
     -- The commands still work if this client refuses the settings page.
     if not pcall(PL.Options.create, actions) then PL.Options.id = nil end
     -- An unknown event name raises an error on this client, so register safely.
