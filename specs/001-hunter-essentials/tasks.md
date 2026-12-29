@@ -42,7 +42,9 @@
 
 - [x] T019 [US6] Suggestion logic with tests: pet abilities, new hunter spells, unspent talent points (owner's choice, 2026-12-29)
 - [x] T020 [US6] Movable suggestion window
-- [ ] T031 [US6] In-game check of the suggestions
+- [x] T031 [US6] In-game check of the suggestions (owner, 2026-12-29: "All works")
+- [x] T032 [US6] Suggest beasts to tame for abilities the pet lacks (owner, 2026-12-29)
+- [ ] T033 [US6] In-game check of T032
 
 ## Phase 7: Polish and release
 

@@ -37,7 +37,8 @@ local function learnable(list, known, level, points)
     local best, order = {}, {}
     if not known then return best end
     for _, a in ipairs(list) do
-        if not a.blocked and not isKnown(a, known) and level and a.level <= level and (not points or a.cost <= points) then
+        local enough = level and a.level <= level and (not points or a.cost <= points)
+        if enough and not a.blocked and not isKnown(a, known) then
             if not best[a.name] then order[#order + 1] = a.name end
             if not best[a.name] or a.level > best[a.name].level then best[a.name] = a end
         end
@@ -58,7 +59,7 @@ local function join(names)
 end
 
 -- s: pet { name, level }, petPoints, petList, petKnown, hunterLevel, trainerList, hunterKnown, petTrainerList,
--- talentPoints. The known lists are spells by name with their highest rank, nil when hidden.
+-- missing (from Beasts.missing), talentPoints. The known lists are spells by name with their highest rank, nil when hidden.
 -- Returns { ids, text } entries. An entry stays away while all of its ids are dismissed, so
 -- learning one of two dismissed abilities does not bring back the other.
 function Suggestions.list(s, dismissed)
@@ -80,6 +81,12 @@ function Suggestions.list(s, dismissed)
             local names = learnable(s.petList, s.petKnown, s.pet.level, s.petPoints)
             if names[1] then
                 suggest("pet " .. s.pet.name .. " ", names, s.pet.name .. " can learn: " .. join(names))
+            end
+            local shown = #out
+            for _, m in ipairs(s.missing or {}) do
+                if #out - shown == PL.Beasts.MAX then break end
+                suggest("tame " .. s.pet.name .. " ", { m.name .. " " .. m.rank },
+                    ("Tame for %s (Rank %d): %s"):format(m.name, m.rank, m.from))
             end
         elseif s.petPoints > 0 then
             suggest("look ", { s.pet.name }, "Open Beast Training once to see what " .. s.pet.name .. " can learn")

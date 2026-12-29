@@ -95,11 +95,13 @@ local function updateSuggestions(now)
     local list
     if now >= readyAt and Read.inCombat() == false and not Read.isDead() then
         local pet, name = Read.pet(), Read.petName()
-        if pet then pet = name and { name = name, level = pet.level } or nil end
+        if pet then pet = name and { name = name, level = pet.level, family = Read.petFamily() } or nil end
         rememberTrainer(pet)
+        local petList, petKnown = pet and PL.db.petLists[pet.name], pet and Read.petKnown()
+        local missing = pet and Read.isEnglish() and PL.Beasts.missing(pet, petKnown, petList, Read.hunterLevel())
         list = PL.Suggestions.list({
-            pet = pet, petPoints = pet and Read.petPoints(), petList = pet and PL.db.petLists[pet.name],
-            petKnown = pet and Read.petKnown(), hunterKnown = Read.hunterKnown(),
+            pet = pet, petPoints = pet and Read.petPoints(), petList = petList, petKnown = petKnown,
+            missing = missing, hunterKnown = Read.hunterKnown(),
             hunterLevel = Read.hunterLevel(), trainerList = PL.db.trainerList,
             petTrainerList = PL.db.petTrainerList, talentPoints = Read.talentPoints(),
         }, PL.db.dismissed)
@@ -176,7 +178,8 @@ end
 
 local NAMES = {
     distance = { "range", "distance bar is " }, shot = { "shot", "shot bar is " }, mana = { "mana", "mana bar is " },
-    aggro = { "aggro", "aggro bar is " }, enemy = { "enemy", "aggro sign over the enemy is " }, pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
+    aggro = { "aggro", "aggro bar is " }, enemy = { "enemy", "aggro sign over the enemy is " },
+    pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
     suggestions = { "suggestions", "suggestions are " },
 }
 

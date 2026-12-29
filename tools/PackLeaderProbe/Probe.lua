@@ -4,13 +4,15 @@
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.5.2"
+local TEST_VERSION = "0.6.0"
 local saw
 local TASKS = {
-    { "Suggestions: nothing that your pet or you already know is listed",
-        function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
-    { "Visit the pet trainer: the window lists what is new there",
-        function() return saw("suggestions", "New at the pet trainer") end },
+    { "Suggestions: beasts to tame for the Bite, Claw, or Dash your pet lacks",
+        function() return saw("suggestions", "Tame for") end },
+    { "Tame one of them and learn it: Beast Training then offers that rank",
+        function() return false end }, -- only you can tell, so it stays to do unless you mark a problem
+    { "After opening Beast Training, that beast is no longer suggested",
+        function() return false end },
     { "In a group: the aggro bar says when someone else has the target",
         function() return saw("aggro", "Someone else has it") end },
 }
@@ -151,6 +153,7 @@ local function readPet()
     record("pet.exists", try(UnitExists, "pet"))
     local ok, has = pcall(UnitExists, "pet")
     if not ok or isSecret(has) or not has then return end
+    record("pet.family", try(UnitCreatureFamily, "pet"))
     record("pet.level", try(UnitLevel, "pet"))
     record("pet.experience", try(GetPetExperience))
     record("pet.happiness", try(ns(C_PetInfo, "GetPetHappiness")))
@@ -208,6 +211,7 @@ local function readPackLeader()
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and f.text and f.text:GetText() or ""
         texts[key] = texts[key] or {}
+        if key == "suggestions" and text ~= "" and not texts[key][text] then addLog(key, text) end
         if text ~= "" then texts[key][text] = true end
     end
 end
@@ -323,7 +327,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.6.1", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.7.0", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

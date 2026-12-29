@@ -224,6 +224,14 @@ function Read.trainerList()
     return nil
 end
 
+function Read.petFamily() return call(UnitCreatureFamily, "pet") end
+
+-- The built-in beast list has English names only.
+function Read.isEnglish()
+    local locale = call(GetLocale)
+    return locale == "enUS" or locale == "enGB"
+end
+
 function Read.petName() return call(UnitName, "pet") end
 
 -- Training points that the pet has left

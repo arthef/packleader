@@ -53,6 +53,9 @@ function clickFeeds(keyDownSetting)
 end
 petName, points, used, talents, trainer, services = "Rex", 50, 50, 0, 0, {}
 function UnitName() return petName end
+family, locale = nil, "enUS"
+function UnitCreatureFamily() return family, 1 end
+function GetLocale() return locale end
 C_PetInfo.GetPetTrainingPoints=function() return points, used end
 C_ClassTalents={HasUnspentTalentPoints=function() return talents>0, talents, 0 end}
 C_Trainer={GetTrainerType=function() return trainer end}
@@ -381,6 +384,51 @@ def test_real_beast_training_list():
     assert lua.eval('words("suggestions")') == "- Rex can learn: Great Stamina (Rank 5), Growl (Rank 4), Natural Armor (Rank 5)"
     lua.execute("petBook=nil; step(1)")
     assert not lua.eval('shown("suggestions")')
+
+
+def test_beast_list_is_sound():
+    lua = client()
+    families = {"Bat", "Bear", "Bird of Prey", "Boar", "Carrion Bird", "Cat", "Crab", "Crocolisk", "Fox", "Gorilla",
+                "Hyena", "Raptor", "Scorpid", "Spider", "Tallstrider", "Turtle", "Wind Serpent", "Wolf"}
+    names = set()
+    for ability in lua.eval("PL.Beasts.ABILITIES").values():
+        name, who, *ranks = ability.values()
+        names.add(name)
+        assert who == "*" or set(who.split(",")) <= families, name
+        levels = [int(rank.split("|")[0]) for rank in ranks]
+        assert levels == sorted(set(levels)) and 1 <= levels[0] and levels[-1] <= 60, name
+        for beast in (b for rank in ranks for b in rank.split("|")[1:]):
+            who, low, high, zone = beast.split(",")
+            assert 1 <= int(low) <= int(high) <= 60 and who and zone, beast
+    assert len(names) == 23
+
+
+def test_abilities_from_wild_beasts():
+    """Artur's pet on 2026-12-29: level 27 with Bite 2 and Claw 3."""
+    setup = """level=27; family="Cat"; petBook={{"Bite","Rank 2"},{"Claw","Rank 3"},{"Cower","Rank 3"},{"Growl","Rank 3"}}
+        PackLeaderDB={trainerList={},petLists={Rex={{name="Claw",rank="Rank 3",level=16,cost=0}}}}"""
+    lua = client(setup)
+    text = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")
+    lua.execute("step(6)")
+    lines = text().split("\n")
+    assert lines == [
+        "- Tame for Bite (Rank 4): Black Ravager (24-25, Duskwood) or Giant Moss Creeper (24-25, Hillsbrad Foothills)",
+        "- Tame for Claw (Rank 4): Elder Ashenvale Bear (25-26, Ashenvale) or Scorpashi Snapper (30-31, Desolace)"]
+    # the hunter has learned Bite 4 from a beast: now it is a matter of training
+    lua.execute('table.insert(PackLeaderDB.petLists.Rex, {name="Bite",rank="Rank 4",level=24,cost=6}); points=135; used=51')
+    assert "Rex can learn: Bite (Rank 4)" in text() and "Tame for Bite" not in text()
+    # Dash from level 30, and only for beasts the hunter can tame
+    lua.execute('level=30')
+    assert "Tame for Dash (Rank 1): Sandstrider (30-31, Desolace)" in text() and "Stranglethorn Tiger" not in text()
+    lua.execute('PL.Bars.suggestions.close:onOnClick()')
+    lua.execute('petBook[1][2]="Rank 4"')
+    assert text() is False  # closed ones stay away
+    # another language, hidden data, or no Beast Training list yet: no claims
+    for change in ('locale="deDE"', "family=SECRET", "petBook=nil", "PackLeaderDB.petLists={}"):
+        lua = client(setup)
+        lua.execute("step(6); " + change)
+        shown = lua.eval("""function() step(1); return shown("suggestions") and words("suggestions") end""")()
+        assert not shown or "Tame for" not in shown, change
 
 
 def test_real_pet_trainer_list():
