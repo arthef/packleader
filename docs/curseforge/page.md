@@ -1,5 +1,7 @@
 # CurseForge page
 
+Project 1920601: https://www.curseforge.com/wow/addons/pack-leader (waiting for the file and approval)
+
 - **Name:** PackLeader
 - **Summary:** Distance, auto shot, mana, aggro, and pet care for hunters in one small add-on, plus what to train and tame next.
 - **Class:** Addons
@@ -12,7 +14,11 @@
 
 ## Description
 
-PackLeader gives hunters in World of Warcraft Forever the information they need in a fight, and nothing else. It works without setup.
+**Everything a hunter needs, and nothing else.** An add-on for hunters in World of Warcraft Forever.
+
+- **Simple:** works without setup, and all settings fit on one screen
+- **Complete:** distance, shots, mana, aggro, pet care, warnings, and what to train or tame next
+- **Very lightweight:** about 32 KB to download, with no extra libraries
 
 **In a fight**
 

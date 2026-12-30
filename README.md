@@ -1,6 +1,12 @@
 # PackLeader
 
-Every hunter essential, no bloat. A small add-on for hunters in World of Warcraft Forever.
+**Everything a hunter needs, and nothing else.** An add-on for hunters in World of Warcraft Forever.
+
+- **Simple:** works without setup, and all settings fit on one screen
+- **Complete:** distance, shots, mana, aggro, pet care, warnings, and what to train or tame next
+- **Very lightweight:** about 32 KB to download, with no extra libraries
+
+## What it shows
 
 - **Distance bar:** melee, dead zone, in range, or too far
 - **Auto shot bar:** shows when to stand still for the next shot

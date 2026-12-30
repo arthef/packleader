@@ -3,11 +3,12 @@
 Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The aggro bar in a group still waits for a check. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). CurseForge comes next, with version 0.9.4; the owner asked for it on 2026-12-30. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
-- **Tagline (draft):** Every hunter essential, no bloat.
+- **Tagline:** Everything a hunter needs, and nothing else.
+- **Main message (owner, 2026-12-30):** simple, but with all essentials for the hunter, no bloatware, very lightweight (about 32 KB, no extra libraries). Lead with this everywhere.
 - **Platform:** World of Warcraft Forever, hunter characters
 - **Requirements:** World of Warcraft Forever, client interface 16001 (1.60.1). Checked in the game.
 - **Pricing:** Free (required by the game's add-on policy)
-- **Links:** Repository https://github.com/arthef/packleader (public, MIT license). Download: https://github.com/arthef/packleader/releases
+- **Links:** Repository https://github.com/arthef/packleader (public, MIT license). Download: https://github.com/arthef/packleader/releases. CurseForge: https://www.curseforge.com/wow/addons/pack-leader (not public until CurseForge approves it; the name there is "Pack Leader")
 - **Screenshots and assets:** `docs/images/`: distance bar, pet panel, suggestions window. Still to come: a fight with all bars, and the settings page.
 
 ## Features
