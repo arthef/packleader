@@ -35,6 +35,13 @@ function Options.create(actions)
     local range = Settings.CreateSliderOptions(0, AMMO_MAX, AMMO_STEP)
     range:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right)
     Settings.CreateSlider(category, ammo, range, "How many arrows or bullets are left when the warning starts. 0 turns it off.")
+    -- Only for testers: players without the test tool do not see this line.
+    local test = PackLeaderProbe
+    if test then
+        local list = Settings.RegisterProxySetting(category, "PackLeader_testList", Settings.VarType.Boolean,
+            "Show the test list", false, test.isShown, test.setShown)
+        Settings.CreateCheckbox(category, list, "What to test in this version. It comes from the add-on PackLeader Probe.")
+    end
     layout:AddInitializer(CreateSettingsButtonInitializer("Positions", "Move items", function()
         HideUIPanel(SettingsPanel)
         actions.move()

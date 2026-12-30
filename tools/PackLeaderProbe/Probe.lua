@@ -5,7 +5,7 @@
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- Each line: the text, and a check that turns it green by itself. Without a check, the player
 -- clicks the line when it is done. saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.9.3"
+local TEST_VERSION = "0.9.4"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -26,6 +26,7 @@ local TASKS = {
     { "Teach it to your pet with Beast Training: the line goes away" },
     { "A profession that is ready for its next rank is in the suggestions",
         function() return saw("suggestions", ": learn ") end },
+    { "Options: \"Show the test list\" hides and shows this list, also after /reload" },
     { "Play an hour, with a dungeon: no error windows" },
     { "In a group, for example a dungeon: the aggro bar says when someone else has the target",
         function() return IsInGroup() and saw("aggro", "Someone else has it") end },
@@ -358,7 +359,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.5", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.6", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -381,6 +382,7 @@ function handlers.PLAYER_LOGIN()
     for i, task in ipairs(TASKS) do checklist.tasks[i] = task[1] end
     PackLeaderProbeDB = saved
     createWindow()
+    frame:SetShown(saved.shown == true)
     readFood()
     C_Timer.NewTicker(0.25, function()
         local ok, err = pcall(sample)
@@ -439,7 +441,16 @@ end
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
 
+-- For the checkbox in PackLeader's settings. The list is hidden until the player turns it on.
+PackLeaderProbe = {}
+function PackLeaderProbe.isShown() return frame ~= nil and frame:IsShown() end
+function PackLeaderProbe.setShown(on)
+    if not frame then return end
+    PackLeaderProbeDB.shown = on or nil
+    frame:SetShown(on)
+end
+
 SLASH_PACKLEADERPROBE1 = "/plp"
 SlashCmdList.PACKLEADERPROBE = function()
-    if frame then frame:SetShown(not frame:IsShown()) end
+    PackLeaderProbe.setShown(not PackLeaderProbe.isShown())
 end

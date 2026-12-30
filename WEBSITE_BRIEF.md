@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The aggro bar in a group still waits for a check. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). CurseForge follows after a few days of polishing. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The aggro bar in a group still waits for a check. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). CurseForge comes next, with version 0.9.4; the owner asked for it on 2026-12-30. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline (draft):** Every hunter essential, no bloat.
@@ -25,5 +25,7 @@ Status: in development. The three bars and the warnings are built and checked in
 11. All settings on one screen in the game's own options (Options, AddOns), with a choice to show the bars always or only during a fight
 
 ## Latest release highlights
+
+0.9.4 (planned for CurseForge): a tab for each pet, coordinates for beasts to tame, the next rank of your professions, a choice to always show the bars, and the 5-second bar stays after a fight.
 
 0.8.0 (2026-12-29, early release on GitHub): all the features above. The shot and mana bars show only during a fight.

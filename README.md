@@ -35,4 +35,8 @@ Choose "Move items" there to drag the items: all of them move together, and a ri
 Plans and tasks are in `specs/`. Run the tests with `pip install lupa`, then `python3 tests/test_packleader.py` and `python3 tests/test_probe.py`.
 `tools/PackLeaderProbe` is a test tool and not part of the add-on.
 
+## Credits
+
+The coordinates of the beasts to tame are worked out from the spawn points in [QuestieDB](https://github.com/Questie/QuestieDB). Thanks to the Questie team and its contributors.
+
 MIT license

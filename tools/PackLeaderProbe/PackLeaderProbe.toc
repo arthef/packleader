@@ -2,7 +2,7 @@
 ## Title: PackLeader Probe
 ## Notes: Test tool for PackLeader. Shows what to test in the current version. Not part of the release.
 ## Author: arthef
-## Version: 0.9.5
+## Version: 0.9.6
 ## SavedVariables: PackLeaderProbeDB
 
 Probe.lua

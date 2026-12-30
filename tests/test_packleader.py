@@ -351,6 +351,10 @@ def test_settings_page():
     lua.execute('buttons["Move items"](); buttons["Reset positions"](); opened=nil; combat=true')
     cmd("")
     assert lua.eval("opened") is None and "not during a fight" in lua.eval("said[#said]")
+    # the test list has a checkbox only when the test tool is installed
+    lua = client("list=false; PackLeaderProbe={isShown=function() return list end, setShown=function(on) list=on end}")
+    lua.execute("settings.PackLeader_testList.set(true)")
+    assert lua.eval("list") and lua.eval("settings.PackLeader_testList.get()")
     # without the game's settings functions, the commands still work
     lua = client("Settings=nil")
     lua.eval("SlashCmdList.PACKLEADER")("")
