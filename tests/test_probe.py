@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.9.2"
+installed = "0.9.3"
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -112,13 +112,13 @@ def test_checklist():
     version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
     assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
     pack("suggestions", "- 1 unspent talent point")
-    assert all(status(i) is None for i in range(1, 16))
+    assert all(status(i) is None for i in range(1, 17))
     pack("suggestions", "- Tame for Bite (Rank 4): Black Ravager"), pack("aggro", "Someone else has it")
-    assert status(15) == "done" and all(status(i) is None for i in range(1, 15))
+    assert status(16) == "done" and all(status(i) is None for i in range(1, 16))
     pack("range", "8-28 yd")
     assert status(3) == "done"
     pack("suggestions", "- Learned Bite (Rank 4): teach it to Rex with Beast Training")
-    assert status(11) == "done"
+    assert status(12) == "done"
     lua.execute("""fire("CHAT_MSG_SYSTEM", "You have learned a new spell: |Hspell:75:0|h[Bite]|h."); fire("CHAT_MSG_SYSTEM", SECRET)
         fire("LEARNED_SPELL_IN_SKILL_LINE", 75)""")
     assert len(lua.eval("PackLeaderProbeDB.runs[1].logs.learned")) == 3
@@ -157,10 +157,16 @@ def test_beast_training_window():
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.9.2",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.9.3",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None
+    # a new version keeps the lines that are done and still the same
+    lua = start("""PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"done","problem","done"},
+        tasks={"Play an hour, with a dungeon: no error windows","In a group: the aggro bar says when someone else has the target","gone"}}}""")
+    status, tasks = lua.eval("PackLeaderProbeDB.checklist.status"), lua.eval("PackLeaderProbeDB.checklist.tasks")
+    assert [tasks[i] for i in status.keys()] == ["Play an hour, with a dungeon: no error windows"]
+    lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     lua.execute("tick()")
     assert "but PackLeader is 0.1.0" in lua.eval("last")
 

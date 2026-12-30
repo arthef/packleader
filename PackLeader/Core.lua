@@ -81,7 +81,7 @@ end
 -- Remembers the list in an open Beast Training or hunter trainer window.
 local function rememberTrainer(pet)
     if not trainerOpen then return end
-    local kind, raw = Read.trainerList()
+    local kind, raw, partial = Read.trainerList()
     if not kind then return end
     -- The list is empty for a moment while the window opens and closes.
     emptyReads = raw[1] and 0 or emptyReads + 1
@@ -92,6 +92,7 @@ local function rememberTrainer(pet)
         PL.db.petTrainerList = PL.Suggestions.remember(raw, Read.hunterLevel())
     elseif pet and (raw[1] or not PL.db.petLists[pet.name]) then
         rememberRanks(raw)
+        if partial and PL.db.petLists[pet.name] then return end
         PL.db.petLists[pet.name] = PL.Suggestions.remember(raw, pet.level, pet.points)
     end
 end
@@ -125,6 +126,14 @@ local tameRanks = {}
 local function forgetPet(name)
     PL.db.pets[name], PL.db.petLists[name] = nil, nil
     if PL.db.tab == name then PL.db.tab = nil end
+end
+
+-- New pets are named after their family, so a second "Bear" would get the first one's list.
+local function forgetOtherWithSameName(pet)
+    local old = pet and PL.db.pets[pet.name]
+    if old and pet.family and pet.level and (pet.family ~= old.family or pet.level < old.level) then
+        PL.db.pets[pet.name], PL.db.petLists[pet.name] = nil, nil
+    end
 end
 
 -- Remembers each pet, so that a beast tamed only to learn from it does not replace the hunter's own pet.
@@ -189,10 +198,11 @@ local function updateSuggestions(now)
     nextSuggestions = now + SUGGESTION_INTERVAL
     suggested = {}
     if now < readyAt or Read.inCombat() ~= false or Read.isDead() then return Bars.suggestions:Hide() end
-    local pet, name = Read.pet(), Read.petName()
+    local pet, name = Read.pet(true), Read.petName()
     pet = pet and name and {
         name = name, level = pet.level, family = Read.petFamily(), known = Read.petKnown(), points = Read.petPoints(),
     } or nil
+    forgetOtherWithSameName(pet)
     rememberTrainer(pet)
     rememberPet(pet)
     rememberLearned(tameRanks)

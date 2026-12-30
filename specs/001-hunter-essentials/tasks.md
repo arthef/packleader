@@ -62,6 +62,8 @@
 - [x] T048 Suggest the next rank of a profession when the skill is high enough (owner, Nunc Age, 2026-12-29)
 - [ ] T049 In-game check of T048
 - [x] T050 Test list: click a line for done, right-click for a problem (owner, 2026-12-30)
+- [x] T051 Fix: a dead pet is remembered too, a second pet with the same name starts with its own list, and a filter in Beast Training does not shorten the list
+- [ ] T052 In-game check of T051: tabs appear after `/reload` with a pet out (no pet was remembered in the save of 2026-12-30 00:13Z; a dead pet is the likely reason, not proven)
 - [ ] T037 In-game check of T025, T040, and T041
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)

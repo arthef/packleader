@@ -14,7 +14,8 @@ function GetTime() return now end
 function UnitClass() return "x", class end
 function UnitExists(u) if u=="pet" then return pet end return target end
 function UnitCanAttack() return true end
-function UnitIsDead(u) return u~="pet" and dead end
+petDead = false
+function UnitIsDead(u) if u=="pet" then return petDead end return dead end
 costs = {[75]={}, [14283]={{type=0,cost=85}}, [8618]={}}
 C_Spell = { IsSpellInRange=function(id) if id==75 then return r.shot end return r.melee end,
             GetSpellPowerCost=function(id) return costs[id] end }
@@ -637,6 +638,41 @@ def test_a_tab_for_each_pet():
         lua.execute(f"petName='{name}'")
         text()
     assert len(pets()) == 4 and "Bear" in pets() and "E" in pets()
+
+
+def test_a_dead_pet_keeps_its_tab():
+    """In the game on 2026-12-30: a pet was out, but no pet was remembered. A dead pet is the likely reason."""
+    lua = client("""level=27; family="Cat"; petBook={{"Bite","Rank 3"}}; petDead=true; happiness=nil
+        PackLeaderDB={trainerList={},petLists={Rex={}}}""")
+    lua.execute("step(6); step(1)")
+    assert "Tame for Bite (Rank 4)" in lua.eval('words("suggestions")')
+    assert list(lua.eval("PackLeaderDB.pets").keys()) == ["Rex"]
+    assert not lua.eval('shown("pet")')  # the pet panel is still only for a living pet
+    # when the game hides the abilities of a dead pet, the old ones stay
+    lua.execute("petBook={}; step(1)")
+    assert lua.eval("PackLeaderDB.pets.Rex.known.Bite") == 3
+
+
+def test_a_second_pet_with_the_same_name():
+    start = """level=25; family="Bear"; petName="Bear"; petBook={{"Claw","Rank 3"}}
+        PackLeaderDB={trainerList={},petLists={Bear={{name="Claw",rank="Rank 4",level=24,cost=0}}}}"""
+    for change, kept in (("level=26", True), ("level=24", False), ("family='Cat'", False)):
+        lua = client(start)
+        lua.execute("step(6); step(1)")
+        lua.execute(change + "; step(1)")
+        assert (lua.eval("PackLeaderDB.petLists.Bear") is not None) == kept, change
+        assert lua.eval("PackLeaderDB.pets.Bear.level == level and PackLeaderDB.pets.Bear.family == family")
+
+
+def test_a_filter_in_beast_training_hides_nothing_from_the_list():
+    lua = client("""level=25; family="Bear"; petBook={{"Claw","Rank 3"}}; trainer=3; filter={available=false,unavailable=true}
+        function GetTrainerServiceTypeFilter(f) return filter[f] end
+        services={{"Growl","Rank 4","unavailable",30,9},{"Bite","Rank 4","unavailable",24,6}}
+        PackLeaderDB={trainerList={},petLists={Rex={{name="Claw",rank="Rank 4",level=24,cost=0}}}}""")
+    lua.execute('step(6); fire("TRAINER_SHOW"); step(1); step(1)')
+    assert lua.eval("#PackLeaderDB.petLists.Rex") == 1 and lua.eval('PackLeaderDB.hunterRanks["Bite 4"]')
+    lua.execute("filter.available=true; step(1)")
+    assert lua.eval("#PackLeaderDB.petLists.Rex") == 2
 
 
 def test_what_the_hunter_knows_counts_for_every_pet():

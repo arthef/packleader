@@ -5,7 +5,7 @@
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- Each line: the text, and a check that turns it green by itself. Without a check, the player
 -- clicks the line when it is done. saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.9.2"
+local TEST_VERSION = "0.9.3"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -16,6 +16,7 @@ local TASKS = {
     { "In a fight: the shot and mana bars appear; the shot bar goes away after it" },
     { "The 5-second bar stays after a fight until the 5 seconds are up" },
     { "Beasts to tame have coordinates, and the beasts are around there" },
+    { "Your pets have tabs in the suggestions once two of them were out" },
     { "Tame a beast: your own pet's suggestions stay, and the beast gets a tab" },
     { "Click a tab: it shows that pet. Right-click removes the tab" },
     { "Release the beast and open the stable: its tab goes away" },
@@ -166,6 +167,13 @@ local function readPet()
     record("pet.exists", try(UnitExists, "pet"))
     local ok, has = pcall(UnitExists, "pet")
     if not ok or isSecret(has) or not has then return end
+    record("pet.dead", try(UnitIsDead, "pet"))
+    record("pet.name", try(function() -- only what kind of answer it is, never the name
+        local name = UnitName("pet")
+        return isSecret(name) and "hidden" or name == nil and "none" or name == UNKNOWNOBJECT and "unknown" or "known"
+    end))
+    record("pet.spellCount", try(ns(C_SpellBook, "HasPetSpells")))
+    record("pet.atStable", try(ns(C_StableInfo, "IsAtStableMaster")))
     record("pet.family", try(UnitCreatureFamily, "pet"))
     record("pet.level", try(UnitLevel, "pet"))
     record("pet.experience", try(GetPetExperience))
@@ -350,7 +358,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.3", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.4", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()
@@ -360,10 +368,15 @@ function handlers.PLAYER_LOGIN()
     }
     table.insert(saved.runs, db)
     if #saved.runs > 5 then table.remove(saved.runs, 1) end
-    if type(saved.checklist) ~= "table" or saved.checklist.version ~= TEST_VERSION then
-        saved.checklist = { version = TEST_VERSION, status = {} }
+    checklist = type(saved.checklist) == "table" and saved.checklist or {}
+    if checklist.version ~= TEST_VERSION then
+        -- A new version keeps what is done, when the line is still the same.
+        local done, status = {}, {}
+        for i, text in pairs(checklist.tasks or {}) do done[text] = (checklist.status or {})[i] == "done" end
+        for i, task in ipairs(TASKS) do status[i] = done[task[1]] and "done" or nil end
+        checklist = { version = TEST_VERSION, status = status }
     end
-    checklist = saved.checklist
+    saved.checklist = checklist
     checklist.tasks = {}
     for i, task in ipairs(TASKS) do checklist.tasks[i] = task[1] end
     PackLeaderProbeDB = saved

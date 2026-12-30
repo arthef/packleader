@@ -150,10 +150,11 @@ function Read.threat(unit)
 end
 
 -- The living hunter pet, or nil.
-function Read.pet()
-    if not flag(UnitExists, "pet") or flag(UnitIsDead, "pet") then return nil end
+-- evenDead: also a dead pet, which still has its level and abilities.
+function Read.pet(evenDead)
+    if not flag(UnitExists, "pet") or not evenDead and flag(UnitIsDead, "pet") then return nil end
     local happiness = call(C_PetInfo.GetPetHappiness)
-    if not happiness then return nil end
+    if not happiness and not flag(UnitIsDead, "pet") then return nil end
     local ok, xp, xpMax = pcall(GetPetExperience)
     return {
         level = call(UnitLevel, "pet"), hunterLevel = call(UnitLevel, "player"), happiness = happiness,
@@ -194,6 +195,7 @@ local HUNTER_SPELLS = { 2973, 1130, 3044, 1978, 13165, 2643, 136 }
 
 -- What the open window lists, and which one it is: "pet" (Beast Training), "hunter" (hunter
 -- trainer), or "petTrainer" (recognized by abilities that the pet has). nil for other trainers.
+-- For "pet" also whether the window's filter hides something that can be taught.
 function Read.trainerList()
     local kind, count = call(C_Trainer and C_Trainer.GetTrainerType), call(GetNumTrainerServices)
     if (kind ~= BEAST_TRAINING and kind ~= TRAINER) or not count then return nil end
@@ -218,7 +220,10 @@ function Read.trainerList()
             }
         end
     end
-    if kind == BEAST_TRAINING then return "pet", list end
+    if kind == BEAST_TRAINING then
+        local function hides(filter) return call(GetTrainerServiceTypeFilter, filter) == false end
+        return "pet", list, hides("available") or hides("unavailable")
+    end
     if hunter then return "hunter", list end
     if petTrainer then return "petTrainer", list end
     return nil
@@ -324,6 +329,8 @@ function Read.petKnown()
     if not count then return nil end
     local known = {}
     addKnown(known, Enum.SpellBookSpellBank.Pet, 1, count)
+    -- A dead pet without abilities means that the game does not show them now.
+    if not next(known) and flag(UnitIsDead, "pet") then return nil end
     return known
 end
 
