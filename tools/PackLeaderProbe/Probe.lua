@@ -3,38 +3,29 @@
 -- It changes nothing in the game. Results are saved when you log out or type /reload.
 
 -- WHAT TO TEST: update this list with every test version of PackLeader.
--- saw(bar, text): PackLeader showed this text.
+-- Each line: the text, and a check that turns it green by itself. Without a check, the player
+-- clicks the line when it is done. saw(bar, text): PackLeader showed this text.
 local TEST_VERSION = "0.9.2"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
-        function() return false end }, -- only the eye can tell, so it stays to do unless you mark a problem
-    { "With it off and out of a fight: no shot, mana, or aggro bar",
-        function() return false end },
+        function() return saw("aggro", "Aggro: no fight") end },
+    { "With it off and out of a fight: no shot, mana, or aggro bar" },
     { "With an enemy target: the distance bar shows, also before the fight",
         function() return saw("range", "yd") end },
-    { "In a fight: the shot and mana bars appear; the shot bar goes away after it",
-        function() return false end },
-    { "The 5-second bar stays after a fight until the 5 seconds are up",
-        function() return false end },
-    { "Beasts to tame have coordinates, and the beasts are around there",
-        function() return false end },
-    { "Tame a beast: your own pet's suggestions stay, and the beast gets a tab",
-        function() return false end },
-    { "Click a tab: it shows that pet. Right-click removes the tab",
-        function() return false end },
-    { "Release the beast and open the stable: its tab goes away",
-        function() return false end },
-    { "A new pet: what you already know is green, not \"Tame for\"",
-        function() return false end },
+    { "In a fight: the shot and mana bars appear; the shot bar goes away after it" },
+    { "The 5-second bar stays after a fight until the 5 seconds are up" },
+    { "Beasts to tame have coordinates, and the beasts are around there" },
+    { "Tame a beast: your own pet's suggestions stay, and the beast gets a tab" },
+    { "Click a tab: it shows that pet. Right-click removes the tab" },
+    { "Release the beast and open the stable: its tab goes away" },
+    { "A new pet: what you already know is green, not \"Tame for\"" },
     { "Tame one and learn it: its line turns green and says \"Learned\"",
         function() return saw("suggestions", "Learned ") end },
-    { "Teach it to your pet with Beast Training: the line goes away",
-        function() return false end },
+    { "Teach it to your pet with Beast Training: the line goes away" },
     { "A profession that is ready for its next rank is in the suggestions",
         function() return saw("suggestions", ": learn ") end },
-    { "Play an hour, with a dungeon: no error windows",
-        function() return false end },
+    { "Play an hour, with a dungeon: no error windows" },
     { "In a group: the aggro bar says when someone else has the target",
         function() return saw("aggro", "Someone else has it") end },
 }
@@ -250,17 +241,17 @@ local LOOK = { done = "|cff40ff40done|r", problem = "|cffff4040problem|r" }
 local function updateWindow()
     local installed = try(ns(C_AddOns, "GetAddOnMetadata"), "PackLeader", "Version")
     for i, task in ipairs(TASKS) do
-        if not checklist.status[i] and task[2]() then checklist.status[i] = "done" end
+        if not checklist.status[i] and task[2] and task[2]() then checklist.status[i] = "done" end
         rows[i].text:SetText((LOOK[checklist.status[i]] or "|cffffd100to do|r") .. "  " .. task[1])
     end
-    note:SetText(installed == TEST_VERSION and "Click a line to mark it as a problem. Type /reload to save."
+    note:SetText(installed == TEST_VERSION and "Click: done. Right-click: problem. Click again to undo. Type /reload to save."
         or "|cffff4040This list is for " .. TEST_VERSION .. ", but PackLeader is " .. installed .. ".|r")
 end
 
--- A click changes a line: to do or done -> problem -> to do. A line that only the
--- eye can judge needs no click when all is good.
-local function clicked(i)
-    checklist.status[i] = checklist.status[i] ~= "problem" and "problem" or nil
+-- A click marks a line as done and a right-click as a problem. The same click again undoes it.
+local function clicked(i, button)
+    local mark = button == "RightButton" and "problem" or "done"
+    checklist.status[i] = checklist.status[i] ~= mark and mark or nil
     if not checklist.status[i] then texts = {} end
     updateWindow()
 end
@@ -287,7 +278,8 @@ local function createWindow()
         row:SetPoint("TOPLEFT", 10, -12 - i * 18)
         row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.text:SetPoint("LEFT")
-        row:SetScript("OnClick", function() clicked(i) end)
+        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row:SetScript("OnClick", function(_, button) clicked(i, button) end)
         rows[i] = row
     end
     note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -358,7 +350,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.2", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.3", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

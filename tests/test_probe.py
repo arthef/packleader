@@ -125,10 +125,18 @@ def test_checklist():
     assert lua.eval("PackLeaderProbeDB.runs[1].results['probe.failure']") is None
     assert len(lua.eval("PackLeaderProbeDB.runs[1].logs.suggestions")) == 3
     row = lua.eval("(function() for _, f in ipairs(frames) do if f.click then return f end end end)()")
-    row.click(row)
-    assert status(1) == "problem"
-    row.click(row)
-    assert status(1) is None
+    for button, mark in (("LeftButton", "done"), ("RightButton", "problem")):
+        row.click(row, button)
+        assert status(1) == mark
+        row.click(row, button)
+        assert status(1) is None
+    row.click(row, "LeftButton")
+    row.click(row, "RightButton")
+    assert status(1) == "problem"  # from done to a problem in one click
+    row.click(row, "LeftButton")
+    row.click(row, "LeftButton")
+    pack("aggro", "Aggro: no fight")
+    assert status(1) == "done"  # "Always show the bars" turns green by itself
 
 
 def test_beast_training_window():

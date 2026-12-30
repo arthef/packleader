@@ -6,7 +6,7 @@
 
 ## For every test version
 
-Update `TEST_VERSION` and `TASKS` at the top of `tools/PackLeaderProbe/Probe.lua`, and install it together with PackLeader. The window in the game then lists what to test (owner's request, 2026-12-29). `tests/test_probe.py` fails when the versions differ.
+Update `TEST_VERSION` and `TASKS` at the top of `tools/PackLeaderProbe/Probe.lua`, and install it together with PackLeader. The window in the game then lists what to test (owner's request, 2026-12-29). Some lines turn green by themselves. Click a line to mark it as done, and right-click to mark a problem (owner's request, 2026-12-30). `tests/test_probe.py` fails when the versions differ.
 
 ## In-game check (phase 2, done with an earlier test add-on)
 
