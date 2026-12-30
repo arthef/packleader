@@ -27,8 +27,8 @@ local TASKS = {
     { "A profession that is ready for its next rank is in the suggestions",
         function() return saw("suggestions", ": learn ") end },
     { "Play an hour, with a dungeon: no error windows" },
-    { "In a group: the aggro bar says when someone else has the target",
-        function() return saw("aggro", "Someone else has it") end },
+    { "In a group, for example a dungeon: the aggro bar says when someone else has the target",
+        function() return IsInGroup() and saw("aggro", "Someone else has it") end },
 }
 
 local AUTO_SHOT = 75
@@ -358,7 +358,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.4", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.5", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

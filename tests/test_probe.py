@@ -47,6 +47,7 @@ function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
 installed = "0.9.3"
+function IsInGroup() return false end
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
   local f = {text={GetText=function() return text end}, IsShown=function() return text ~= nil end}
@@ -114,6 +115,9 @@ def test_checklist():
     pack("suggestions", "- 1 unspent talent point")
     assert all(status(i) is None for i in range(1, 17))
     pack("suggestions", "- Tame for Bite (Rank 4): Black Ravager"), pack("aggro", "Someone else has it")
+    assert status(16) is None  # alone, another player's target is not a group test
+    lua.execute("function IsInGroup() return true end")
+    pack("aggro", "Someone else has it")
     assert status(16) == "done" and all(status(i) is None for i in range(1, 16))
     pack("range", "8-28 yd")
     assert status(3) == "done"
@@ -163,7 +167,7 @@ def test_checklist_is_kept_for_the_same_version():
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None
     # a new version keeps the lines that are done and still the same
     lua = start("""PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"done","problem","done"},
-        tasks={"Play an hour, with a dungeon: no error windows","In a group: the aggro bar says when someone else has the target","gone"}}}""")
+        tasks={"Play an hour, with a dungeon: no error windows","In a group, for example a dungeon: the aggro bar says when someone else has the target","gone"}}}""")
     status, tasks = lua.eval("PackLeaderProbeDB.checklist.status"), lua.eval("PackLeaderProbeDB.checklist.tasks")
     assert [tasks[i] for i in status.keys()] == ["Play an hour, with a dungeon: no error windows"]
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
