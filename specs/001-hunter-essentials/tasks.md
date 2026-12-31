@@ -66,6 +66,8 @@
 - [ ] T052 In-game check of T051: tabs appear after `/reload` with a pet out (no pet was remembered in the save of 2026-12-30 00:13Z; a dead pet is the likely reason, not proven)
 - [x] T053 Test list hidden by default, with a checkbox in the settings that shows only when the test tool is installed (owner, 2026-12-30)
 - [ ] T054 In-game check of T053
+- [x] T055 Buy the best ammo for the weapon and level in a shop, up to an amount from the settings; 0 is off (owner, Nunc Age, 2026-12-31)
+- [ ] T056 In-game check of T055
 - [x] T037 In-game check of T025, T040, and T041 (owner clicked them done in the test list, 2026-12-30)
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)

@@ -16,8 +16,10 @@ local ITEMS = {
         .. "Turning this off and on brings back what you closed." },
 }
 local AMMO_MAX, AMMO_STEP = 2000, 50
+local BUY_MAX, BUY_STEP = 4000, 200
 
--- actions: isOn(key), setOn(key, on), alwaysShow(), setAlwaysShow(on), ammo(), setAmmo(n), move(), reset()
+-- actions: isOn(key), setOn(key, on), alwaysShow(), setAlwaysShow(on), ammo(), setAmmo(n),
+-- buyAmmo(), setBuyAmmo(n), move(), reset()
 function Options.create(actions)
     local category, layout = Settings.RegisterVerticalLayoutCategory("PackLeader")
     for _, item in ipairs(ITEMS) do
@@ -35,6 +37,12 @@ function Options.create(actions)
     local range = Settings.CreateSliderOptions(0, AMMO_MAX, AMMO_STEP)
     range:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right)
     Settings.CreateSlider(category, ammo, range, "How many arrows or bullets are left when the warning starts. 0 turns it off.")
+    local buy = Settings.RegisterProxySetting(category, "PackLeader_buyAmmo", Settings.VarType.Number, "Buy ammo up to",
+        0, actions.buyAmmo, actions.setBuyAmmo)
+    local amount = Settings.CreateSliderOptions(0, BUY_MAX, BUY_STEP)
+    amount:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right)
+    Settings.CreateSlider(category, buy, amount, "When you open a shop, this buys the best ammo that fits your weapon and level, "
+        .. "until you have this many. Weaker ammo in your bags does not count. 0 turns it off.")
     -- Only for testers: players without the test tool do not see this line.
     local test = PackLeaderProbe
     if test then

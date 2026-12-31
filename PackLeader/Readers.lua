@@ -132,6 +132,68 @@ function Read.growlAutocast()
     return nil
 end
 
+local RANGED_SLOT, WEAPON, PROJECTILE = 18, 2, 6
+-- The kind of ammo for each kind of weapon: arrows for bows and crossbows, bullets for guns
+local AMMO_FOR = { [2] = 2, [18] = 2, [3] = 3 }
+
+-- Item class and kind, as the game numbers them
+local function itemKind(item)
+    local ok, _, _, _, _, _, class, kind = pcall(C_Item.GetItemInfoInstant, item)
+    if ok then return visible(class), visible(kind) end
+end
+
+-- Item level and the hunter level it needs, or nil while the game still loads the item
+local function itemLevels(item)
+    local ok, _, _, _, level, needs = pcall(C_Item.GetItemInfo, item)
+    level, needs = ok and visible(level), ok and visible(needs)
+    if level and needs then return level, needs end
+end
+
+-- The ammo for the hunter's weapon that the open shop sells, and the ammo in the bags.
+-- nil while the game still loads something; an empty shop list when there is nothing to buy.
+function Read.ammoShop()
+    local weapon = call(GetInventoryItemID, "player", RANGED_SLOT)
+    local class, kind = itemKind(weapon)
+    local fits = class == WEAPON and AMMO_FOR[kind]
+    if not fits then return {}, {} end
+    local function isAmmo(item)
+        local c, k = itemKind(item)
+        return c == PROJECTILE and k == fits
+    end
+    local shop, bags = {}, {}
+    for i = 1, call(GetMerchantNumItems) or 0 do
+        local item = call(GetMerchantItemID, i)
+        if not item then return nil end
+        if isAmmo(item) then
+            local info, level, needs = call(C_MerchantFrame.GetItemInfo, i), itemLevels(item)
+            if not info or not level then return nil end
+            local left = visible(info.numAvailable) or 0
+            if visible(info.hasExtendedCost) == false then
+                shop[#shop + 1] = {
+                    index = i, item = item, name = visible(info.name) or "ammo", level = level, needs = needs,
+                    pack = visible(info.stackCount) or 0, price = visible(info.price) or 0, left = left >= 0 and left or nil,
+                }
+            end
+        end
+    end
+    if not shop[1] then return shop, bags end
+    for bag = 0, 4 do
+        for slot = 1, call(C_Container.GetContainerNumSlots, bag) or 0 do
+            local item = call(C_Container.GetContainerItemID, bag, slot)
+            if item and isAmmo(item) then
+                local info, level, needs = call(C_Container.GetContainerItemInfo, bag, slot), itemLevels(item)
+                local count = info and visible(info.stackCount)
+                if not count or not level then return nil end
+                bags[#bags + 1] = { level = level, needs = needs, count = count }
+            end
+        end
+    end
+    return shop, bags
+end
+
+function Read.money() return call(GetMoney) end
+function Read.equippedAmmo() return call(GetInventoryItemID, "player", 0) end
+
 -- Arrows or bullets left. An empty ammo slot counts as 0.
 function Read.ammo()
     local ok, item = pcall(GetInventoryItemID, "player", 0)

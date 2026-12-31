@@ -14,6 +14,7 @@
 - **Aggro bar and a sign over the enemy:** who your target is attacking
 - **Pet panel:** level, experience, mood, and a button that feeds your pet
 - **Warnings:** Growl in dungeons, the wrong aspect in a fight, and low ammo
+- **Ammo buying:** fills your ammo up to an amount you choose when you open a shop, with the best kind for your weapon and level (off at first)
 - **Suggestions:** new abilities for you and your pet, beasts to tame for them, with coordinates (English clients), the next rank of your professions, and unspent talent points
 
 It does nothing on other classes.

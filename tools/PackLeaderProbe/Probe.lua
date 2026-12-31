@@ -5,7 +5,7 @@
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- Each line: the text, and a check that turns it green by itself. Without a check, the player
 -- clicks the line when it is done. saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.9.4"
+local TEST_VERSION = "0.9.5"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -27,6 +27,8 @@ local TASKS = {
     { "A profession that is ready for its next rank is in the suggestions",
         function() return saw("suggestions", ": learn ") end },
     { "Options: \"Show the test list\" hides and shows this list, also after /reload" },
+    { "Options: set \"Buy ammo up to\", open an ammo shop: it buys the best ammo you can use" },
+    { "Close and open the shop again: it buys nothing more" },
     { "Play an hour, with a dungeon: no error windows" },
     { "In a group, for example a dungeon: the aggro bar says when someone else has the target",
         function() return IsInGroup() and saw("aggro", "Someone else has it") end },
@@ -359,7 +361,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.6", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.7", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

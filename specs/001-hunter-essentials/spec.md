@@ -147,6 +147,7 @@ After using mana, the hunter sees a bar that counts the 5 seconds until mana sta
 - **FR-012**: The add-on MUST show the 5 seconds after the last mana use as a bar, and show when mana regeneration has begun.
 
 - **FR-013**: The add-on MUST look like part of the game's own interface.
+- **FR-014**: When the player sets an amount, the add-on MUST buy the best ammo that fits the weapon and the level in an open shop, never above that amount, and say what it buys. It MUST be off until then, because it spends gold.
 
 ### Key Entities
 

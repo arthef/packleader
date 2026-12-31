@@ -336,7 +336,7 @@ def test_settings_page():
     cmd = lua.eval("SlashCmdList.PACKLEADER")
     cmd("")
     assert lua.eval("opened") == 77
-    assert len(list(lua.eval("settings").keys())) == 10
+    assert len(list(lua.eval("settings").keys())) == 11
     lua.execute("settings.PackLeader_range.set(false); step(0.3)")
     assert not lua.eval('shown("range")') and not lua.eval("settings.PackLeader_range.get()")
     cmd("distance")
@@ -783,6 +783,63 @@ def test_food_choice():
     assert run(30, t("{{1,5,5},{2,15,9}}")) == "2:9"  # only weak food: the strongest
     assert run(30, t("{{1,25,20},{1,25,3}}")) == "2:23"  # smallest stack first, all counted
     assert run(None, t("{{1,0,1}}")) == "1:1"
+
+
+def test_buys_the_best_ammo():
+    shop = """
+        weapon, money, bought = 2504, 100000, {}
+        -- class, kind, item level, hunter level it needs
+        items = {[2504]={2,2,5,1},[2508]={2,3,5,1},[2516]={6,3,5,1},[2512]={6,2,5,1},[3030]={6,2,30,25},[11285]={6,2,45,40},[9]={7,1,1,1}}
+        function GetInventoryItemID(_, slot) if slot==18 then return weapon end return ammoID end
+        C_Item.GetItemInfoInstant=function(id) local i=items[id]; return id,"","","",1,i[1],i[2] end
+        C_Item.GetItemInfo=function(id) if loading then return nil end return "x","link",1,items[id][3],items[id][4] end
+        function GetMoney() return money end
+        goods = {9, 2512, 3030, 11285, 2516}
+        function GetMerchantNumItems() return #goods end
+        function GetMerchantItemID(i) return goods[i] end
+        C_MerchantFrame={GetItemInfo=function(i) return {name="Item "..goods[i],price=500,stackCount=200,numAvailable=stock or -1,hasExtendedCost=false} end}
+        function BuyMerchantItem(i, n) assert(n==nil); bought[#bought+1]=goods[i] end
+        function visit() bought={}; step(4); fire("MERCHANT_SHOW"); step(0.3); step(0.3); local n=#bought; fire("MERCHANT_CLOSED"); return n, bought[1] end
+        bags = {{2512,200},{3030,150}}; ammoID=2512"""
+    lua = client(shop)
+    visit, cmd = lua.eval("visit"), lua.eval("SlashCmdList.PACKLEADER")
+    assert visit()[0] == 0  # off until the player sets an amount
+    lua.execute("settings.PackLeader_buyAmmo.set(1000)")
+    # level 30: the level 25 arrows, 150 are there, and 4 packs of 200 fit; the weak arrows do not count
+    assert visit() == (4, 3030)
+    assert "buying 800 Item 3030. Put it in your ammo slot" in lua.eval("said[#said]")
+    lua.execute("ammoID=3030")
+    visit()
+    assert lua.eval("said[#said]").endswith("Item 3030.")
+    # a gun needs bullets, and other hands or no weapon buy nothing
+    lua.execute("weapon=2508")
+    assert visit() == (5, 2516)
+    for change in ("weapon=9", "weapon=nil", "weapon=SECRET", "weapon=2504; money=499", "money=SECRET", "money=100000; bags={{3030,900}}"):
+        lua.execute(change)
+        assert visit()[0] == 0, change
+    # not more than the money and the stock allow
+    lua.execute("bags={}; money=1100")
+    assert visit()[0] == 2
+    lua.execute("money=100000; stock=1")
+    assert visit()[0] == 1
+    # better ammo in the bags counts, when the hunter can use it
+    lua.execute("stock=nil; bags={{11285,900}}")
+    assert visit()[0] == 5
+    lua.execute("items[11285][4]=30; goods={3030}")
+    assert visit()[0] == 0
+    # it waits while the game loads the items, and buys once
+    lua.execute("bags={}; loading=true; bought={}; step(4); fire('MERCHANT_SHOW'); step(0.3); step(0.3)")
+    assert lua.eval("#bought") == 0
+    lua.execute("loading=false; step(0.3); step(0.3); step(5)")
+    assert lua.eval("#bought") == 5
+    cmd("buy 0")
+    assert visit()[0] == 0 and "off" in lua.eval("said[#said]")
+    cmd("buy 400")
+    assert visit()[0] == 2
+    # refused by the game: one line, no error
+    lua.execute("function BuyMerchantItem() error('blocked') end")
+    visit()
+    assert "did not let me" in lua.eval("said[#said]")
 
 
 def test_pet_panel():

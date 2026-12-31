@@ -248,9 +248,32 @@ end
 
 local manaRunsOn = false
 
+-- Buys ammo in an open shop, once for each visit. The game may load the items for a moment first.
+local SHOP_TRIES, SHOP_INTERVAL, SHOP_PAUSE = 10, 0.3, 3
+local shopTries, nextShop = 0, 0
+
+local function buyAmmo(now)
+    if shopTries == 0 or now < nextShop then return end
+    shopTries, nextShop = shopTries - 1, now + SHOP_INTERVAL
+    local shop, bags = Read.ammoShop()
+    local level, money = Read.hunterLevel(), Read.money()
+    if not shop or not level or not money then return end
+    shopTries = 0
+    local ammo, packs = PL.Ammo.plan(shop, bags, PL.db.buyAmmo or 0, level, money)
+    if not ammo then return end
+    nextShop = now + SHOP_PAUSE -- new ammo takes a moment to reach the bags
+    -- Without a number the game sells one pack.
+    for _ = 1, packs do
+        if not pcall(BuyMerchantItem, ammo.index) then return say("the game did not let me buy ammo.") end
+    end
+    say("buying " .. packs * ammo.pack .. " " .. ammo.name .. "."
+        .. (Read.equippedAmmo() ~= ammo.item and " Put it in your ammo slot to use it." or ""))
+end
+
 local function update(_, elapsed)
     if unlocked then return end
     local now = GetTime()
+    buyAmmo(now)
     -- Only during a fight, unless the player wants them always. The distance bar needs an enemy target instead, so it helps before the first shot.
     local active = PL.db.alwaysShow or Read.inCombat() ~= false
     display("shot", active and shot:state(now) or nil, Bars.showShot)
@@ -299,6 +322,8 @@ function handlers.LEARNED_SPELL_IN_SKILL_LINE(id) learnedSpell(Read.visible(id))
 function handlers.CHAT_MSG_SYSTEM(text) learnedSpell(Read.learnedInChat(text)) end
 function handlers.TRAINER_SHOW() trainerOpen, emptyReads = true, 0 end
 function handlers.TRAINER_CLOSED() trainerOpen = false end
+function handlers.MERCHANT_SHOW() shopTries = PL.db.buyAmmo and SHOP_TRIES or 0 end
+function handlers.MERCHANT_CLOSED() shopTries = 0 end
 function handlers.PLAYER_ENTERING_WORLD() readyAt = GetTime() + LOADING_PAUSE end
 
 local function setUnlocked(on)
@@ -336,6 +361,9 @@ function actions.setAlwaysShow(on) PL.db.alwaysShow = on or nil end
 function actions.ammo() return PL.db.ammoLimit end
 function actions.setAmmo(limit) PL.db.ammoLimit = limit end
 
+function actions.buyAmmo() return PL.db.buyAmmo or 0 end
+function actions.setBuyAmmo(target) PL.db.buyAmmo = target > 0 and target or nil end
+
 function actions.move()
     if Read.inCombat() ~= false then return say("not during a fight.") end
     setUnlocked(not unlocked)
@@ -362,6 +390,10 @@ local function command(input)
         local limit = value:match("^%d+$") and tonumber(value)
         if limit then actions.setAmmo(limit) end
         say("the ammo warning starts below " .. PL.db.ammoLimit .. ".")
+    elseif word == "buy" then
+        local target = value:match("^%d+$") and tonumber(value)
+        if target then actions.setBuyAmmo(target) end
+        say(actions.buyAmmo() > 0 and "shops fill your ammo up to " .. actions.buyAmmo() .. "." or "buying ammo is off.")
     elseif word == "always" then
         actions.setAlwaysShow(not actions.alwaysShow())
         say("the bars show " .. (actions.alwaysShow() and "always." or "only during a fight."))
@@ -370,7 +402,7 @@ local function command(input)
         actions.setOn(key, not actions.isOn(key))
         say(label .. (actions.isOn(key) and "on." or "off."))
     else
-        say("/packleader opens the settings. Or type /packleader move, reset, always, ammo 200, or turn on and off: "
+        say("/packleader opens the settings. Or type /packleader move, reset, always, ammo 200, buy 1000, or turn on and off: "
             .. "distance, shot, mana, aggro, enemy, pet, warnings, suggestions.")
     end
 end
@@ -400,7 +432,7 @@ local function start()
     if not pcall(PL.Options.create, actions) then PL.Options.id = nil end
     -- An unknown event name raises an error on this client, so register safely.
     for _, name in ipairs({ "PLAYER_SWING", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_ENTERING_WORLD",
-        "PLAYER_REGEN_DISABLED", "TRAINER_SHOW", "TRAINER_CLOSED",
+        "PLAYER_REGEN_DISABLED", "TRAINER_SHOW", "TRAINER_CLOSED", "MERCHANT_SHOW", "MERCHANT_CLOSED",
         "LEARNED_SPELL_IN_SKILL_LINE", "CHAT_MSG_SYSTEM" }) do
         pcall(events.RegisterEvent, events, name)
     end
