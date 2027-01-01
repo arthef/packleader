@@ -48,6 +48,12 @@ function Read.targetRange()
     }
 end
 
+local SUMMON_HAWK = 1293241 -- rank 1; all ranks share the name
+function Read.isHawk(spellID)
+    local name = visible(spellID) and call(C_Spell.GetSpellName, spellID)
+    return name ~= nil and name == call(C_Spell.GetSpellName, SUMMON_HAWK)
+end
+
 -- Mana cost of a spell, 0 when it costs none, nil when unknown.
 function Read.manaCost(spellID)
     if visible(spellID) == nil then return nil end

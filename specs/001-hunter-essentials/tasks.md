@@ -68,6 +68,10 @@
 - [ ] T054 In-game check of T053
 - [x] T055 Buy the best ammo for the weapon and level in a shop, up to an amount from the settings; 0 is off (owner, Nunc Age, 2026-12-31)
 - [ ] T056 In-game check of T055
+- [x] T057 A timer for each Summon Hawk, 18 seconds from the cast (owner, Nunc Age, 2026-12-31)
+- [x] T058 Dismiss the Growl warning for the current dungeon run (owner, Nunc Age, 2026-12-31)
+- [x] T059 Move the warnings on their own by dragging the text (owner, Nunc Age, 2026-12-31)
+- [ ] T060 In-game check of T057 to T059; also whether a hawk leaves early when its target dies
 - [x] T037 In-game check of T025, T040, and T041 (owner clicked them done in the test list, 2026-12-30)
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)

@@ -5,7 +5,7 @@
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- Each line: the text, and a check that turns it green by itself. Without a check, the player
 -- clicks the line when it is done. saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.9.5"
+local TEST_VERSION = "0.9.6"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -29,6 +29,10 @@ local TASKS = {
     { "Options: \"Show the test list\" hides and shows this list, also after /reload" },
     { "Options: set \"Buy ammo up to\", open an ammo shop: it buys the best ammo you can use" },
     { "Close and open the shop again: it buys nothing more" },
+    { "Summon Hawk: a timer shows, and the hawk leaves when it ends" },
+    { "Two hawks at the same time: each one has its own timer" },
+    { "In a dungeon: right-click the Growl warning. It stays away for this run" },
+    { "Outside a fight: drag a warning. It moves on its own and stays there" },
     { "Play an hour, with a dungeon: no error windows" },
     { "In a group, for example a dungeon: the aggro bar says when someone else has the target",
         function() return IsInGroup() and saw("aggro", "Someone else has it") end },
@@ -229,8 +233,21 @@ local function readFood()
     record("pet.foodInBags", tostring(foods))
 end
 
+-- In a group: what the aggro bar says, and the threat behind it, at each change
+local lastAggro
+local function readGroupAggro()
+    if not IsInGroup() then return end
+    local f = PackLeader_aggro
+    local text = (f and f:IsShown() and f.text:GetText() or "no bar") .. " | me " .. try(UnitThreatSituation, "player", "target")
+        .. " | pet " .. try(UnitThreatSituation, "pet", "target")
+    if text ~= lastAggro then addLog("aggro", text) end
+    lastAggro = text
+end
+
 -- The bars and warnings that PackLeader shows right now, by name.
 local function readPackLeader()
+    readGroupAggro()
+    record("hawk.totem", try(GetTotemInfo, 1))
     for _, key in ipairs({ "range", "shot", "mana", "warnings", "aggro", "enemy", "pet", "feed", "suggestions" }) do
         local f = _G["PackLeader_" .. key]
         local text = f and f:IsShown() and (f.shownText or f.text and f.text:GetText()) or ""
@@ -361,7 +378,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.7", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.8", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

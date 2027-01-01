@@ -7,7 +7,7 @@ local WARNING_INTERVAL, FOOD_INTERVAL, SUGGESTION_INTERVAL, DEFAULT_AMMO_LIMIT =
 local LOADING_PAUSE = 5
 
 local Read, Bars = PL.Read, PL.Bars
-local shot, mana = PL.Shot.new(), PL.Mana.new()
+local shot, mana, hawks = PL.Shot.new(), PL.Mana.new(), PL.Hawks.new()
 local aspect = PL.Aspect.new()
 local unlocked, sinceRange, sinceWarnings, sinceFood, readyAt = false, 0, 0, FOOD_INTERVAL, 0
 
@@ -50,21 +50,38 @@ local function updatePet(now, elapsed)
     display("pet", pet, Bars.showPet)
 end
 
+local dismissable = {} -- keys of the warnings on the screen that can be dismissed
+
 local function updateWarnings(now)
     if now < readyAt then return Bars.warnings:Hide() end
     aspect:seen(Read.activeAspect())
     local dungeon, growl = Read.inDungeon(), Read.growlAutocast()
     -- After a dungeon, remind until Growl is on again.
     if dungeon then PL.db.leftDungeon = true elseif dungeon == false and growl then PL.db.leftDungeon = nil end
+    -- A dismissed Growl warning stays away for this dungeon run, also when the hunter runs back as a ghost.
+    local hidden, ammo, dead = PL.db.hidden, Read.ammo(), Read.isDead()
+    if dungeon == false and not dead then hidden.growl = nil end
+    if ammo and ammo >= PL.db.ammoLimit then hidden.lowAmmo, hidden.noAmmo = nil, nil end
     local list = {}
-    if not Read.isDead() then
-        list = PL.Warnings.list({
+    dismissable = {}
+    if not dead then
+        list, dismissable = PL.Warnings.list({
             dungeon = dungeon, leftDungeon = PL.db.leftDungeon, growl = growl,
             combat = Read.inCombat(), aspect = aspect.current, knowsHawk = Read.knowsHawk(),
-            ammo = Read.ammo(), ammoLimit = PL.db.ammoLimit,
+            ammo = ammo, ammoLimit = PL.db.ammoLimit, hidden = hidden,
         })
     end
-    display("warnings", list[1] and list, Bars.showWarnings)
+    local canTouch = Read.inCombat() == false
+    display("warnings", list[1] and list, function(texts) Bars.showWarnings(texts, canTouch) end)
+end
+
+local function dismissWarnings()
+    for _, key in ipairs(dismissable) do
+        -- The reminder after a dungeon comes back only after the next one.
+        if key == "growlOff" then PL.db.leftDungeon = nil else PL.db.hidden[key] = true end
+        if key == "growl" then say("no Growl warning until you leave this dungeon.") end
+    end
+    sinceWarnings = WARNING_INTERVAL
 end
 
 local trainerOpen, emptyReads, suggested, nextSuggestions = false, 0, {}, 0
@@ -281,6 +298,7 @@ local function update(_, elapsed)
     local rule = mana:state(now)
     manaRunsOn = active or manaRunsOn and rule ~= nil and rule.phase == "wait"
     display("mana", manaRunsOn and rule or nil, Bars.showMana)
+    display("hawk", hawks:state(now), Bars.showHawks)
     sinceRange = sinceRange + elapsed
     if sinceRange >= RANGE_INTERVAL then
         sinceRange = 0
@@ -304,6 +322,7 @@ end
 function handlers.UNIT_SPELLCAST_SUCCEEDED(_, _, spellID)
     if Read.visible(spellID) == AUTO_SHOT then return end
     aspect:cast(Read.aspectOfSpell(spellID))
+    if Read.isHawk(spellID) then hawks:called(GetTime()) end
     local cost = Read.manaCost(spellID)
     if cost and cost > 0 then mana:used(GetTime()) end
 end
@@ -340,6 +359,7 @@ end
 
 local NAMES = {
     distance = { "range", "distance bar is " }, shot = { "shot", "shot bar is " }, mana = { "mana", "mana bar is " },
+    hawk = { "hawk", "hawk timers are " },
     aggro = { "aggro", "aggro bar is " }, enemy = { "enemy", "aggro sign over the enemy is " },
     pet = { "pet", "pet panel is " }, warnings = { "warnings", "warnings are " },
     suggestions = { "suggestions", "suggestions are " },
@@ -403,7 +423,7 @@ local function command(input)
         say(label .. (actions.isOn(key) and "on." or "off."))
     else
         say("/packleader opens the settings. Or type /packleader move, reset, always, ammo 200, buy 1000, or turn on and off: "
-            .. "distance, shot, mana, aggro, enemy, pet, warnings, suggestions.")
+            .. "distance, shot, mana, hawk, aggro, enemy, pet, warnings, suggestions.")
     end
 end
 
@@ -426,7 +446,8 @@ local function start()
         for _, list in pairs(PL.db.petLists) do rememberRanks(list) end
     end
     PL.db.tameFor = nil -- from 0.8.3 and earlier, which knew only one pet
-    Bars.create()
+    PL.db.hidden = PL.db.hidden or {}
+    Bars.create(dismissWarnings)
     Bars.createSuggestions(dismiss, pickTab)
     -- The commands still work if this client refuses the settings page.
     if not pcall(PL.Options.create, actions) then PL.Options.id = nil end

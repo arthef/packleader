@@ -8,10 +8,11 @@ local ITEMS = {
     { "range", "Distance bar", "Shows melee, dead zone, shooting range, or too far." },
     { "shot", "Auto shot bar", "Fills until the next auto shot. The mark shows when to stand still." },
     { "mana", "5-second rule bar", "Counts down until your mana starts to come back." },
+    { "hawk", "Hawk timers", "How long each hawk from Summon Hawk stays." },
     { "aggro", "Aggro bar", "Shows who your target is attacking." },
     { "enemy", "Aggro sign over the enemy", "The same, above your target. Needs enemy name plates." },
     { "pet", "Pet panel", "Level, experience, mood, and a button that feeds your pet." },
-    { "warnings", "Warnings", "Growl, wrong aspect, and low ammo." },
+    { "warnings", "Warnings", "Growl, wrong aspect, and low ammo. Outside a fight, drag a warning to move it, or right-click it to dismiss it." },
     { "suggestions", "Suggestions", "New abilities, beasts to tame, and unspent talent points. "
         .. "Turning this off and on brings back what you closed." },
 }

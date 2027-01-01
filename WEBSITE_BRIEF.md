@@ -22,9 +22,11 @@ Status: in development. The three bars and the warnings are built and checked in
 7. Pet level, XP bar, hunger, and a feed button
 8. Small movable window with suggestions: abilities the pet can learn, beasts to tame for abilities it lacks, with coordinates (English clients), new hunter spells at your level, the next rank of your professions, and unspent talent points. Each pet has its own tab. Yellow is still to do; green is learned and ready to teach your pet
 9. Ammo buying: opening a shop fills your ammo up to an amount you choose, with the best kind for your weapon and level. Off until you set an amount (from 0.9.5)
-10. Bar for the 5-second mana rule, showing when mana starts to regenerate
-11. Looks like the game's own interface. All items move together, and single ones can be split off
-12. All settings on one screen in the game's own options (Options, AddOns), with a choice to show the bars always or only during a fight
+10. Hawk timers: a timer for each hawk from Summon Hawk, up to two (from 0.9.6)
+11. Warnings can be dragged and dismissed outside a fight; a dismissed Growl warning stays away for that dungeon run (from 0.9.6)
+12. Bar for the 5-second mana rule, showing when mana starts to regenerate
+13. Looks like the game's own interface. All items move together, and single ones can be split off
+14. All settings on one screen in the game's own options (Options, AddOns), with a choice to show the bars always or only during a fight
 
 ## Latest release highlights
 

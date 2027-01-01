@@ -330,13 +330,81 @@ def test_warnings():
     assert warn() == ""
 
 
+def test_hawk_timers():
+    lua = client()
+    lua.execute("""names[1293241]="Summon Hawk"; names[1299999]="Summon Hawk"  -- a higher rank has another id
+        function call(id) fire("UNIT_SPELLCAST_SUCCEEDED","player","x",id) end step(0.3)""")
+    hawks = lambda: [b.text.words if b.shown else None for b in lua.eval("PL.Bars.hawk.places").values()]  # noqa: E731
+    assert not lua.eval('shown("hawk")')
+    lua.execute("call(14283); call(SECRET); step(0.1)")
+    assert not lua.eval('shown("hawk")')
+    lua.execute("call(1293241); step(0.1)")
+    assert lua.eval('shown("hawk")') and hawks() == ["Hawk 18", None]
+    lua.execute("step(7.9); call(1299999); step(0.5)")
+    assert hawks() == ["Hawk 10", "Hawk 18"]
+    lua.execute("step(0.5); call(1293241); step(0.5)")  # a third one takes the place of the first to leave
+    assert hawks() == ["Hawk 18", "Hawk 17"]
+    lua.execute("step(16.6)")
+    assert hawks() == ["Hawk 1", None]
+    lua.execute("call(1293241); step(0.1)")
+    assert hawks() == ["Hawk 1", "Hawk 18"]
+    lua.execute("step(18)")
+    assert not lua.eval('shown("hawk")')
+    lua.eval("SlashCmdList.PACKLEADER")("hawk")
+    lua.execute("call(1293241); step(0.1)")
+    assert not lua.eval('shown("hawk")')
+
+
+def test_dismiss_and_move_a_warning():
+    lua = client()
+    warn, hit = lua.eval("warn"), 'PL.Bars.warnings.hit'
+    click = f'{hit}:onOnMouseUp("RightButton")'
+    lua.execute("dungeon=true; step(6)")
+    assert warn() == "Growl is ON in a dungeon" and lua.eval(hit).shown
+    lua.execute(f'{hit}:onOnMouseUp("LeftButton")')
+    assert warn() == "Growl is ON in a dungeon"
+    lua.execute("combat=true")
+    assert warn() and not lua.eval(hit).shown  # clicks go through the text in a fight
+    lua.execute("combat=false; step(0.3); " + click)
+    assert warn() == ""
+    # the same run: other warnings still show, and dying does not bring it back
+    lua.execute("ammo=100")
+    assert warn() == "Low ammo: 100"
+    lua.execute("ammo=900; dungeon=false; ghost=true; step(0.3); dungeon=true; step(0.3); ghost=false")
+    assert warn() == ""
+    # the next run warns again
+    lua.execute("dungeon=false; step(0.3); dungeon=true")
+    assert warn() == "Growl is ON in a dungeon"
+    # the reminder after it can go too
+    lua.execute("growl=false; dungeon=false")
+    assert warn() == "Growl is still OFF"
+    lua.execute(click)
+    assert warn() == ""
+    # low ammo stays away until there is enough again, but an empty slot is another warning
+    lua.execute("ammo=100")
+    assert warn() == "Low ammo: 100"
+    lua.execute(click)
+    assert warn() == ""
+    lua.execute("ammo=0")
+    assert warn() == "No ammo"
+    lua.execute("ammo=900; step(0.3); ammo=100")
+    assert warn() == "Low ammo: 100"
+    # dragging moves only the warnings
+    lua.execute(f"{hit}:onOnDragStart(); {hit}:onOnDragStop()")
+    assert lua.eval("named.PackLeader_warnings.moved") and not lua.eval("named.PackLeader_group.moved")
+    assert list(lua.eval("PackLeaderDB.positions").keys()) == ["warnings"] and warn() == "Low ammo: 100"
+    # not while moving everything
+    lua.eval("SlashCmdList.PACKLEADER")("move")
+    assert not lua.eval(hit).shown and lua.eval('words("warnings")') == "Warnings (on its own)"
+
+
 def test_settings_page():
     lua = client()
     lua.execute("step(0.3)")
     cmd = lua.eval("SlashCmdList.PACKLEADER")
     cmd("")
     assert lua.eval("opened") == 77
-    assert len(list(lua.eval("settings").keys())) == 11
+    assert len(list(lua.eval("settings").keys())) == 12
     lua.execute("settings.PackLeader_range.set(false); step(0.3)")
     assert not lua.eval('shown("range")') and not lua.eval("settings.PackLeader_range.get()")
     cmd("distance")

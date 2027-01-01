@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.9.5"
+installed = "0.9.6"
 function IsInGroup() return false end
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
@@ -113,12 +113,12 @@ def test_checklist():
     version = re.search(r"Version: (.*)", (ROOT / "PackLeader/PackLeader.toc").read_text())[1]
     assert lua.eval("PackLeaderProbeDB.checklist.version") == version, "update the test list for this version"
     pack("suggestions", "- 1 unspent talent point")
-    assert all(status(i) is None for i in range(1, 20))
+    assert all(status(i) is None for i in range(1, 24))
     pack("suggestions", "- Tame for Bite (Rank 4): Black Ravager"), pack("aggro", "Someone else has it")
-    assert status(19) is None  # alone, another player's target is not a group test
+    assert status(23) is None  # alone, another player's target is not a group test
     lua.execute("function IsInGroup() return true end")
     pack("aggro", "Someone else has it")
-    assert status(19) == "done" and all(status(i) is None for i in range(1, 19))
+    assert status(23) == "done" and all(status(i) is None for i in range(1, 23))
     pack("range", "8-28 yd")
     assert status(3) == "done"
     pack("suggestions", "- Learned Bite (Rank 4): teach it to Rex with Beast Training")
@@ -172,7 +172,7 @@ def test_window_is_hidden_until_turned_on():
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.9.5",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.9.6",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None

@@ -84,18 +84,23 @@ local function showLabel(f)
     f.text:SetText(f.label .. (PL.db.positions[f.key] and " (on its own)" or ""))
 end
 
+local function splitOff(f)
+    local x, y = f:GetCenter()
+    local middleX, middleY = UIParent:GetCenter()
+    if f.anchor == "TOP" then y = f:GetTop() end
+    PL.db.positions[f.key] = { f.anchor or "CENTER", "CENTER", x - middleX, y - middleY }
+    Bars.place(f)
+end
+
 -- Splits an item off where it is now, or puts it back in its place in the group.
 local function toggleSplit(f)
     stopMoving()
     if PL.db.positions[f.key] then
         PL.db.positions[f.key] = nil
+        Bars.place(f)
     else
-        local x, y = f:GetCenter()
-        local middleX, middleY = UIParent:GetCenter()
-        if f.anchor == "TOP" then y = f:GetTop() end
-        PL.db.positions[f.key] = { f.anchor or "CENTER", "CENTER", x - middleX, y - middleY }
+        splitOff(f)
     end
-    Bars.place(f)
     showLabel(f)
 end
 
@@ -153,7 +158,8 @@ function Bars.placeAll()
     for _, f in ipairs(Bars.list) do Bars.place(f) end
 end
 
-function Bars.create()
+-- onDismiss: called when the player right-clicks a warning
+function Bars.create(onDismiss)
     local g = CreateFrame("Frame", "PackLeader_group", UIParent)
     g.key = "group"
     g:SetSize(WIDTH, 120)
@@ -165,6 +171,19 @@ function Bars.create()
     a.tint = texture(a, "BORDER", COLORS.gray, 0.45)
     a.tint:SetAllPoints()
     dress(a)
+
+    -- One short bar for each hawk, side by side
+    local h = create("hawk", "Hawks", 0, 63, WIDTH, HEIGHT)
+    h.places = {}
+    for i = 1, PL.Hawks.MAX do
+        local b = CreateFrame("Frame", nil, h)
+        b:SetSize((WIDTH - 6) / PL.Hawks.MAX, HEIGHT)
+        b:SetPoint("LEFT", (i - 1) * (WIDTH + 6) / PL.Hawks.MAX, 0)
+        addTop(b)
+        addFill(b)
+        dress(b)
+        h.places[i] = b
+    end
 
     local r = create("range", "Distance", 0, 27, WIDTH, HEIGHT)
     dress(r)
@@ -200,6 +219,32 @@ function Bars.create()
     w.text:SetTextColor(1, 0.3, 0.2)
     w.border:Hide()
     w.back:Hide()
+    -- Outside a fight the text itself can be dragged and dismissed, without "Move items".
+    local hit = CreateFrame("Frame", nil, w)
+    hit:SetPoint("CENTER")
+    hit:EnableMouse(true)
+    hit:RegisterForDrag("LeftButton")
+    hit:SetScript("OnDragStart", function()
+        if not PL.db.positions.warnings then splitOff(w) end
+        moving = w
+        w:StartMoving()
+    end)
+    hit:SetScript("OnDragStop", stopMoving)
+    hit:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then onDismiss() end
+    end)
+    hit:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("Drag to move. Right-click to dismiss.")
+        GameTooltip:Show()
+    end)
+    hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    hit:SetScript("OnHide", function()
+        if moving == w then stopMoving() end
+        GameTooltip:Hide()
+    end)
+    hit:Hide()
+    w.hit = hit
 
     -- The aggro sign over the enemy. It follows the enemy's name plate.
     local e = CreateFrame("Frame", "PackLeader_enemy", UIParent)
@@ -213,7 +258,20 @@ function Bars.create()
     Bars.placeAll()
 end
 
-function Bars.showWarnings(list) Bars.warnings.text:SetText(table.concat(list, "\n")) end
+-- canTouch: outside a fight. In a fight the text must not catch any clicks.
+function Bars.showWarnings(list, canTouch)
+    local w = Bars.warnings
+    w.text:SetText(table.concat(list, "\n"))
+    w.hit:SetSize((w.text:GetStringWidth() or 0) + 12, (w.text:GetStringHeight() or 0) + 8)
+    w.hit:SetShown(canTouch)
+end
+
+function Bars.showHawks(left)
+    for i, b in ipairs(Bars.hawk.places) do
+        b:SetShown(left[i] > 0)
+        fill(b, left[i] / PL.Hawks.LASTS, COLORS.amber, ("Hawk %d"):format(math.ceil(left[i])))
+    end
+end
 
 local ZONES = {
     melee = { "Melee", COLORS.brown }, dead = { "DEAD ZONE", COLORS.red },
@@ -302,6 +360,8 @@ end
 
 function Bars.setUnlocked(unlocked)
     stopMoving()
+    Bars.warnings.hit:Hide()
+    for _, b in ipairs(Bars.hawk.places) do b:SetShown(not unlocked) end
     Bars.warnings.border:SetShown(unlocked)
     Bars.warnings.back:SetShown(unlocked)
     for _, f in ipairs(Bars.list) do

@@ -5,14 +5,18 @@ local Warnings = {}
 PL.Warnings = Warnings
 
 -- s: dungeon, leftDungeon, growl (autocast true or false), combat, aspect,
---    knowsHawk, ammo, ammoLimit
+--    knowsHawk, ammo, ammoLimit, hidden (keys of warnings that the player dismissed)
+-- Returns the texts, and the keys of those that can be dismissed.
 function Warnings.list(s)
-    local out = {}
-    local function warn(text) out[#out + 1] = text end
+    local out, keys = {}, {}
+    local function warn(text, key)
+        if key and s.hidden and s.hidden[key] then return end
+        out[#out + 1], keys[#keys + 1] = text, key
+    end
     if s.dungeon and s.growl then
-        warn("Growl is ON in a dungeon")
+        warn("Growl is ON in a dungeon", "growl")
     elseif s.dungeon == false and s.leftDungeon and s.growl == false then
-        warn("Growl is still OFF")
+        warn("Growl is still OFF", "growlOff")
     end
     if s.combat and s.aspect then
         if s.aspect == "cheetah" then
@@ -24,11 +28,11 @@ function Warnings.list(s)
         end
     end
     if s.ammoLimit == 0 then
-        return out -- turned off
+        return out, keys -- turned off
     elseif s.ammo == 0 then
-        warn("No ammo")
+        warn("No ammo", "noAmmo")
     elseif s.ammo and s.ammo < s.ammoLimit then
-        warn("Low ammo: " .. s.ammo)
+        warn("Low ammo: " .. s.ammo, "lowAmmo")
     end
-    return out
+    return out, keys
 end

@@ -11,9 +11,10 @@
 - **Distance bar:** melee, dead zone, in range, or too far
 - **Auto shot bar:** shows when to stand still for the next shot
 - **5-second rule bar:** shows when your mana starts to come back
+- **Hawk timers:** how long each hawk from Summon Hawk stays
 - **Aggro bar and a sign over the enemy:** who your target is attacking
 - **Pet panel:** level, experience, mood, and a button that feeds your pet
-- **Warnings:** Growl in dungeons, the wrong aspect in a fight, and low ammo
+- **Warnings:** Growl in dungeons, the wrong aspect in a fight, and low ammo. Outside a fight, drag a warning to move it, or right-click it to dismiss it
 - **Ammo buying:** fills your ammo up to an amount you choose when you open a shop, with the best kind for your weapon and level (off at first)
 - **Suggestions:** new abilities for you and your pet, beasts to tame for them, with coordinates (English clients), the next rank of your professions, and unspent talent points
 
