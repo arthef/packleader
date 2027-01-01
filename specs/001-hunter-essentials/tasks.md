@@ -58,7 +58,7 @@
 - [x] T044 A tab in the suggestions for each pet, so a temporary beast does not replace the own pet (owner, Nunc Age, 2026-12-29)
 - [ ] T045 In-game check of T044
 - [x] T046 Fix: what the hunter already knows is green for every pet, not "Tame for" (owner, Nunc Age, 2026-12-29)
-- [ ] T047 In-game check of T046
+- [x] T047 In-game check of T046 (owner ticked it in Nunc Age, 2027-01-01)
 - [x] T048 Suggest the next rank of a profession when the skill is high enough (owner, Nunc Age, 2026-12-29)
 - [ ] T049 In-game check of T048
 - [x] T050 Test list: click a line for done, right-click for a problem (owner, 2026-12-30)
