@@ -67,7 +67,9 @@
 - [x] T053 Test list hidden by default, with a checkbox in the settings that shows only when the test tool is installed (owner, 2026-12-30)
 - [ ] T054 In-game check of T053
 - [x] T055 Buy the best ammo for the weapon and level in a shop, up to an amount from the settings; 0 is off (owner, Nunc Age, 2026-12-31)
-- [ ] T056 In-game check of T055
+- [x] T056 In-game check of T055 (owner, 2027-01-02: "It works the way it is implemented")
+- [x] T062 Fill the quiver or ammo pouch by default; the amount is an optional extra (owner, 2027-01-02)
+- [ ] T063 In-game check of T062
 - [x] T057 A timer for each Summon Hawk, 18 seconds from the cast (owner, Nunc Age, 2026-12-31)
 - [x] T058 Dismiss the Growl warning for the current dungeon run (owner, Nunc Age, 2026-12-31)
 - [x] T059 Move the warnings on their own by dragging the text (owner, Nunc Age, 2026-12-31)

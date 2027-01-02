@@ -5,7 +5,7 @@
 -- WHAT TO TEST: update this list with every test version of PackLeader.
 -- Each line: the text, and a check that turns it green by itself. Without a check, the player
 -- clicks the line when it is done. saw(bar, text): PackLeader showed this text.
-local TEST_VERSION = "0.9.6"
+local TEST_VERSION = "0.9.7"
 local saw
 local TASKS = {
     { "Options: \"Always show the bars\" keeps all four bars on the screen",
@@ -27,7 +27,8 @@ local TASKS = {
     { "A profession that is ready for its next rank is in the suggestions",
         function() return saw("suggestions", ": learn ") end },
     { "Options: \"Show the test list\" hides and shows this list, also after /reload" },
-    { "Options: set \"Buy ammo up to\", open an ammo shop: it buys the best ammo you can use" },
+    { "Open an ammo shop: it fills your quiver or ammo pouch with the best ammo you can use" },
+    { "Options: with \"Buy ammo up to\", it buys more than the quiver holds" },
     { "Close and open the shop again: it buys nothing more" },
     { "Summon Hawk: a timer shows, and the hawk leaves when it ends" },
     { "Two hawks at the same time: each one has its own timer" },
@@ -199,6 +200,7 @@ end
 local function readPlayer()
     record("ammo.count", try(GetInventoryItemCount, "player", 0))
     record("ammo.itemID", try(GetInventoryItemID, "player", 0))
+    for bag = 0, 4 do record("ammo.bag" .. bag, try(ns(C_Container, "GetContainerNumFreeSlots"), bag)) end -- free slots, kind of bag
     record("shot.rangedDamage", try(UnitRangedDamage, "player"))
     record("shot.active", try(ns(C_Spell, "IsAutoRepeatSpell"), AUTO_SHOT))
     record("shot.speed", try(GetUnitSpeed, "player"))
@@ -378,7 +380,7 @@ function handlers.PLAYER_LOGIN()
     local saved = type(PackLeaderProbeDB) == "table" and PackLeaderProbeDB or {}
     saved.runs = saved.runs or {}
     db = {
-        probe = "0.9.8", loadedRuns = #saved.runs, results = {}, logs = {},
+        probe = "0.9.9", loadedRuns = #saved.runs, results = {}, logs = {},
         client = string.format("%s build %s interface %s", tostring(version), tostring(build), tostring(interface)),
         playerLevel = try(UnitLevel, "player"),
         autoShotInfo = try(function()

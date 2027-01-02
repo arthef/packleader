@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too.. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). Version 0.9.4 was submitted to CurseForge on 2026-12-30. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). Version 0.9.4 was submitted to CurseForge on 2026-12-30. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline:** Everything a hunter needs, and nothing else.
@@ -21,7 +21,7 @@ Status: in development. The three bars and the warnings are built and checked in
 6. Aggro indicator for the target, as a bar and as a sign over the enemy
 7. Pet level, XP bar, hunger, and a feed button
 8. Small movable window with suggestions: abilities the pet can learn, beasts to tame for abilities it lacks, with coordinates (English clients), new hunter spells at your level, the next rank of your professions, and unspent talent points. Each pet has its own tab. Yellow is still to do; green is learned and ready to teach your pet
-9. Ammo buying: opening a shop fills your ammo up to an amount you choose, with the best kind for your weapon and level. Off until you set an amount (from 0.9.5)
+9. Ammo buying: opening a shop fills your quiver or ammo pouch with the best kind for your weapon and level. On by default, can be turned off, and a larger amount can be set (from 0.9.7)
 10. Hawk timers: a timer for each hawk from Summon Hawk, up to two (from 0.9.6)
 11. Warnings can be dragged and dismissed outside a fight; a dismissed Growl warning stays away for that dungeon run (from 0.9.6)
 12. Bar for the 5-second mana rule, showing when mana starts to regenerate

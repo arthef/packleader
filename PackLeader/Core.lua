@@ -272,11 +272,11 @@ local shopTries, nextShop = 0, 0
 local function buyAmmo(now)
     if shopTries == 0 or now < nextShop then return end
     shopTries, nextShop = shopTries - 1, now + SHOP_INTERVAL
-    local shop, bags = Read.ammoShop()
+    local shop, bags, freeSlots = Read.ammoShop()
     local level, money = Read.hunterLevel(), Read.money()
     if not shop or not level or not money then return end
     shopTries = 0
-    local ammo, packs = PL.Ammo.plan(shop, bags, PL.db.buyAmmo or 0, level, money)
+    local ammo, packs = PL.Ammo.plan(shop, bags, not PL.db.noFill and freeSlots or nil, PL.db.buyAmmo or 0, level, money)
     if not ammo then return end
     nextShop = now + SHOP_PAUSE -- new ammo takes a moment to reach the bags
     -- Without a number the game sells one pack.
@@ -341,7 +341,7 @@ function handlers.LEARNED_SPELL_IN_SKILL_LINE(id) learnedSpell(Read.visible(id))
 function handlers.CHAT_MSG_SYSTEM(text) learnedSpell(Read.learnedInChat(text)) end
 function handlers.TRAINER_SHOW() trainerOpen, emptyReads = true, 0 end
 function handlers.TRAINER_CLOSED() trainerOpen = false end
-function handlers.MERCHANT_SHOW() shopTries = PL.db.buyAmmo and SHOP_TRIES or 0 end
+function handlers.MERCHANT_SHOW() shopTries = (PL.db.buyAmmo or not PL.db.noFill) and SHOP_TRIES or 0 end
 function handlers.MERCHANT_CLOSED() shopTries = 0 end
 function handlers.PLAYER_ENTERING_WORLD() readyAt = GetTime() + LOADING_PAUSE end
 
@@ -381,6 +381,9 @@ function actions.setAlwaysShow(on) PL.db.alwaysShow = on or nil end
 function actions.ammo() return PL.db.ammoLimit end
 function actions.setAmmo(limit) PL.db.ammoLimit = limit end
 
+function actions.fillQuiver() return not PL.db.noFill end
+function actions.setFillQuiver(on) PL.db.noFill = not on or nil end
+
 function actions.buyAmmo() return PL.db.buyAmmo or 0 end
 function actions.setBuyAmmo(target) PL.db.buyAmmo = target > 0 and target or nil end
 
@@ -413,7 +416,10 @@ local function command(input)
     elseif word == "buy" then
         local target = value:match("^%d+$") and tonumber(value)
         if target then actions.setBuyAmmo(target) end
-        say(actions.buyAmmo() > 0 and "shops fill your ammo up to " .. actions.buyAmmo() .. "." or "buying ammo is off.")
+        say(actions.buyAmmo() > 0 and "shops fill your ammo up to " .. actions.buyAmmo() .. "." or "no extra ammo.")
+    elseif word == "fill" then
+        actions.setFillQuiver(not actions.fillQuiver())
+        say("filling the quiver or ammo pouch is " .. (actions.fillQuiver() and "on." or "off."))
     elseif word == "always" then
         actions.setAlwaysShow(not actions.alwaysShow())
         say("the bars show " .. (actions.alwaysShow() and "always." or "only during a fight."))
@@ -422,7 +428,7 @@ local function command(input)
         actions.setOn(key, not actions.isOn(key))
         say(label .. (actions.isOn(key) and "on." or "off."))
     else
-        say("/packleader opens the settings. Or type /packleader move, reset, always, ammo 200, buy 1000, or turn on and off: "
+        say("/packleader opens the settings. Or type /packleader move, reset, always, ammo 200, fill, buy 1000, or turn on and off: "
             .. "distance, shot, mana, hawk, aggro, enemy, pet, warnings, suggestions.")
     end
 end

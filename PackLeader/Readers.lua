@@ -141,6 +141,8 @@ end
 local RANGED_SLOT, WEAPON, PROJECTILE = 18, 2, 6
 -- The kind of ammo for each kind of weapon: arrows for bows and crossbows, bullets for guns
 local AMMO_FOR = { [2] = 2, [18] = 2, [3] = 3 }
+-- The kind of bag that holds only this ammo: quivers and ammo pouches, as the game numbers them
+local BAG_FOR = { [2] = 1, [3] = 2 }
 
 -- Item class and kind, as the game numbers them
 local function itemKind(item)
@@ -148,53 +150,58 @@ local function itemKind(item)
     if ok then return visible(class), visible(kind) end
 end
 
--- Item level and the hunter level it needs, or nil while the game still loads the item
+-- Item level, the hunter level it needs, and how many fit in one slot, or nil while the game still loads the item
 local function itemLevels(item)
-    local ok, _, _, _, level, needs = pcall(C_Item.GetItemInfo, item)
-    level, needs = ok and visible(level), ok and visible(needs)
-    if level and needs then return level, needs end
+    local ok, _, _, _, level, needs, _, _, stack = pcall(C_Item.GetItemInfo, item)
+    level, needs, stack = ok and visible(level), ok and visible(needs), ok and visible(stack)
+    if level and needs and stack then return level, needs, stack end
 end
 
--- The ammo for the hunter's weapon that the open shop sells, and the ammo in the bags.
+-- The ammo for the hunter's weapon that the open shop sells, the ammo in the bags, and the
+-- number of empty slots in quivers or ammo pouches for it.
 -- nil while the game still loads something; an empty shop list when there is nothing to buy.
 function Read.ammoShop()
     local weapon = call(GetInventoryItemID, "player", RANGED_SLOT)
     local class, kind = itemKind(weapon)
     local fits = class == WEAPON and AMMO_FOR[kind]
-    if not fits then return {}, {} end
+    if not fits then return {}, {}, 0 end
     local function isAmmo(item)
         local c, k = itemKind(item)
         return c == PROJECTILE and k == fits
     end
-    local shop, bags = {}, {}
+    local shop, bags, freeSlots = {}, {}, 0
     for i = 1, call(GetMerchantNumItems) or 0 do
         local item = call(GetMerchantItemID, i)
         if not item then return nil end
         if isAmmo(item) then
-            local info, level, needs = call(C_MerchantFrame.GetItemInfo, i), itemLevels(item)
+            local info, level, needs, stack = call(C_MerchantFrame.GetItemInfo, i), itemLevels(item)
             if not info or not level then return nil end
             local left = visible(info.numAvailable) or 0
             if visible(info.hasExtendedCost) == false then
                 shop[#shop + 1] = {
                     index = i, item = item, name = visible(info.name) or "ammo", level = level, needs = needs,
                     pack = visible(info.stackCount) or 0, price = visible(info.price) or 0, left = left >= 0 and left or nil,
+                    stack = stack,
                 }
             end
         end
     end
-    if not shop[1] then return shop, bags end
+    if not shop[1] then return shop, bags, 0 end
     for bag = 0, 4 do
+        local ok, free, family = pcall(C_Container.GetContainerNumFreeSlots, bag)
+        local quiver = ok and visible(family) == BAG_FOR[fits]
+        if quiver then freeSlots = freeSlots + (visible(free) or 0) end
         for slot = 1, call(C_Container.GetContainerNumSlots, bag) or 0 do
             local item = call(C_Container.GetContainerItemID, bag, slot)
             if item and isAmmo(item) then
                 local info, level, needs = call(C_Container.GetContainerItemInfo, bag, slot), itemLevels(item)
                 local count = info and visible(info.stackCount)
                 if not count or not level then return nil end
-                bags[#bags + 1] = { level = level, needs = needs, count = count }
+                bags[#bags + 1] = { item = item, level = level, needs = needs, count = count, quiver = quiver }
             end
         end
     end
-    return shop, bags
+    return shop, bags, freeSlots
 end
 
 function Read.money() return call(GetMoney) end

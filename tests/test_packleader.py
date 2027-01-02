@@ -404,7 +404,7 @@ def test_settings_page():
     cmd = lua.eval("SlashCmdList.PACKLEADER")
     cmd("")
     assert lua.eval("opened") == 77
-    assert len(list(lua.eval("settings").keys())) == 12
+    assert len(list(lua.eval("settings").keys())) == 13
     lua.execute("settings.PackLeader_range.set(false); step(0.3)")
     assert not lua.eval('shown("range")') and not lua.eval("settings.PackLeader_range.get()")
     cmd("distance")
@@ -853,14 +853,13 @@ def test_food_choice():
     assert run(None, t("{{1,0,1}}")) == "1:1"
 
 
-def test_buys_the_best_ammo():
-    shop = """
+AMMO_SHOP = """
         weapon, money, bought = 2504, 100000, {}
         -- class, kind, item level, hunter level it needs
         items = {[2504]={2,2,5,1},[2508]={2,3,5,1},[2516]={6,3,5,1},[2512]={6,2,5,1},[3030]={6,2,30,25},[11285]={6,2,45,40},[9]={7,1,1,1}}
         function GetInventoryItemID(_, slot) if slot==18 then return weapon end return ammoID end
         C_Item.GetItemInfoInstant=function(id) local i=items[id]; return id,"","","",1,i[1],i[2] end
-        C_Item.GetItemInfo=function(id) if loading then return nil end return "x","link",1,items[id][3],items[id][4] end
+        C_Item.GetItemInfo=function(id) if loading then return nil end return "x","link",1,items[id][3],items[id][4],"","",200 end
         function GetMoney() return money end
         goods = {9, 2512, 3030, 11285, 2516}
         function GetMerchantNumItems() return #goods end
@@ -868,10 +867,15 @@ def test_buys_the_best_ammo():
         C_MerchantFrame={GetItemInfo=function(i) return {name="Item "..goods[i],price=500,stackCount=200,numAvailable=stock or -1,hasExtendedCost=false} end}
         function BuyMerchantItem(i, n) assert(n==nil); bought[#bought+1]=goods[i] end
         function visit() bought={}; step(4); fire("MERCHANT_SHOW"); step(0.3); step(0.3); local n=#bought; fire("MERCHANT_CLOSED"); return n, bought[1] end
-        bags = {{2512,200},{3030,150}}; ammoID=2512"""
-    lua = client(shop)
+        bags = {{2512,200},{3030,150}}; ammoID=2512
+        free, family = 0, 0
+        C_Container.GetContainerNumFreeSlots=function(b) if b==0 then return free, family end return 9, 0 end"""
+
+
+def test_buys_the_best_ammo():
+    lua = client(AMMO_SHOP)
     visit, cmd = lua.eval("visit"), lua.eval("SlashCmdList.PACKLEADER")
-    assert visit()[0] == 0  # off until the player sets an amount
+    assert visit()[0] == 0  # no quiver, and no amount set
     lua.execute("settings.PackLeader_buyAmmo.set(1000)")
     # level 30: the level 25 arrows, 150 are there, and 4 packs of 200 fit; the weak arrows do not count
     assert visit() == (4, 3030)
@@ -901,13 +905,45 @@ def test_buys_the_best_ammo():
     lua.execute("loading=false; step(0.3); step(0.3); step(5)")
     assert lua.eval("#bought") == 5
     cmd("buy 0")
-    assert visit()[0] == 0 and "off" in lua.eval("said[#said]")
+    assert visit()[0] == 0 and "no extra ammo" in lua.eval("said[#said]")
     cmd("buy 400")
     assert visit()[0] == 2
     # refused by the game: one line, no error
     lua.execute("function BuyMerchantItem() error('blocked') end")
     visit()
     assert "did not let me" in lua.eval("said[#said]")
+
+
+def test_fills_the_quiver():
+    """Artur, 2027-01-02: filling the quiver or ammo pouch should be the default, and the amount an extra."""
+    lua = client(AMMO_SHOP + "; free, family, bags = 4, 1, {{2512,200},{3030,150}}")
+    visit = lua.eval("visit")
+    assert lua.eval("settings.PackLeader_fill.get()")
+    assert visit() == (4, 3030)  # the 50 that still fit on the stack are less than one pack
+    lua.execute("bags={{3030,100},{3030,100}}")
+    assert visit() == (5, 3030)  # room for 800 in empty slots and for 200 on two stacks
+    lua.execute("free=0; bags={{2512,200},{2512,200}}")
+    assert visit()[0] == 0  # weaker ammo keeps its slots
+    lua.execute("free=3; family=2")
+    assert visit()[0] == 0  # an ammo pouch does not hold arrows
+    lua.execute("weapon=2508")
+    assert visit() == (3, 2516)
+    for change in ("family=SECRET", "family=2; free=SECRET", "C_Container.GetContainerNumFreeSlots=nil"):
+        lua.execute(change)
+        assert visit()[0] == 0, change
+    # the larger one of both counts, not the sum
+    lua = client(AMMO_SHOP + "; free, family, bags = 2, 1, {}")
+    visit, cmd = lua.eval("visit"), lua.eval("SlashCmdList.PACKLEADER")
+    lua.execute("settings.PackLeader_buyAmmo.set(1000)")
+    assert visit()[0] == 5
+    lua.execute("settings.PackLeader_buyAmmo.set(200)")
+    assert visit()[0] == 2
+    lua.execute("settings.PackLeader_fill.set(false)")
+    assert visit()[0] == 1
+    cmd("buy 0")
+    assert visit()[0] == 0
+    cmd("fill")
+    assert visit()[0] == 2 and "pouch is on" in lua.eval("said[#said-1]")
 
 
 def test_pet_panel():
