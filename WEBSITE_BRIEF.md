@@ -1,6 +1,6 @@
 # Website brief
 
-Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too. The aggro bar in a group still waits for a check. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). CurseForge comes next, with version 0.9.4; the owner asked for it on 2026-12-30. Items marked "To be decided" wait for the owner.
+Status: in development. The three bars and the warnings are built and checked in the game, and so are the aggro indicator, the pet panel, and the new look. The suggestions window and the settings page are checked too.. The first public version, 0.8.0, is an early release on GitHub (2026-12-29). Version 0.9.4 was submitted to CurseForge on 2026-12-30. Items marked "To be decided" wait for the owner.
 
 - **Product name:** PackLeader
 - **Tagline:** Everything a hunter needs, and nothing else.
