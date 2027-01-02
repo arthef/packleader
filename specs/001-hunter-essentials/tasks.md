@@ -36,7 +36,7 @@
 - [x] T027 [US4] Aggro sign over the enemy's name plate (owner, 2026-12-29)
 - [x] T028 Look based on the game's own casting bar, tooltip, and button art (owner, 2026-12-29)
 - [x] T029 In-game check of T026 to T028 (owner, 2026-12-29: "all looks good")
-- [ ] T030 [US4] In-game check in a group: "Someone else has it" on the aggro bar (owner, planned for a dungeon with a group)
+- [x] T030 [US4] In-game check in a group: "Someone else has it" on the aggro bar (owner, planned for a dungeon with a group) (owner answered "All good", 2027-01-02)
 
 ## Phase 6: Suggestions (US6)
 
@@ -71,7 +71,8 @@
 - [x] T057 A timer for each Summon Hawk, 18 seconds from the cast (owner, Nunc Age, 2026-12-31)
 - [x] T058 Dismiss the Growl warning for the current dungeon run (owner, Nunc Age, 2026-12-31)
 - [x] T059 Move the warnings on their own by dragging the text (owner, Nunc Age, 2026-12-31)
-- [ ] T060 In-game check of T057 to T059; also whether a hawk leaves early when its target dies
+- [x] T060 In-game check of T057 to T059 (owner: hawk timers work, warnings "All good", 2027-01-02)
+- [ ] T061 From the next recorded session: two hawks at once, and whether a hawk leaves early when its target dies
 - [x] T037 In-game check of T025, T040, and T041 (owner clicked them done in the test list, 2026-12-30)
 - [x] T021 One-screen settings in the game's own options
 - [x] T034 In-game check of T021 (owner, 2026-12-29)
