@@ -9,7 +9,8 @@ PL.Beasts = Beasts
 
 -- One line per rank: pet level | beast, lowest level, highest level, zone, x, y | another one
 -- x, y: the middle of the place where most of these beasts live, on the Forever map. Worked
--- out from the spawn points that the QuestieDB project lists. Left out where none are known.
+-- out from the spawn points that the QuestieDB project lists. For Sandstrider, Crazed
+-- Sandstrider and Wayward Buzzard it lists none, so theirs is a single spot from forg.gg.
 -- Order: what matters most to a hunter comes first.
 local ABILITIES = {
     { "Bite", "Bat,Bear,Boar,Carrion Bird,Cat,Crocolisk,Fox,Gorilla,Hyena,Raptor,Spider,Tallstrider,Turtle,Wind Serpent,Wolf",
@@ -31,11 +32,11 @@ local ABILITIES = {
         "48|Ironfur Patriarch,48,49,Feralas,43,24|Angerclaw Mauler,49,50,Felwood,44,65",
         "56|Elder Shardtooth,57,58,Winterspring,59,17" },
     { "Dash", "Bear,Boar,Cat,Crab,Crocolisk,Fox,Gorilla,Hyena,Raptor,Scorpid,Spider,Tallstrider,Turtle,Wolf",
-        "30|Sandstrider,30,31,Desolace|Stranglethorn Tiger,32,33,Stranglethorn Vale,47,14",
+        "30|Sandstrider,30,31,Desolace,40,26|Stranglethorn Tiger,32,33,Stranglethorn Vale,47,14",
         "40|Longtooth Runner,40,41,Feralas,29,47|Ridge Stalker Patriarch,40,41,Badlands,13,55",
         "50|Blackrock Worg,54,55,Burning Steppes,49,58|Frostsaber Huntress,58,59,Winterspring,52,12" },
     { "Dive", "Bat,Bird of Prey,Carrion Bird,Wind Serpent",
-        "30|Young Mesa Buzzard,31,32,Arathi Highlands,25,35|Wayward Buzzard,35,37,Badlands",
+        "30|Young Mesa Buzzard,31,32,Arathi Highlands,25,35|Wayward Buzzard,35,37,Badlands,44,52",
         "40|Vale Screecher,41,43,Feralas,58,58|Roc,41,43,Tanaris,50,35",
         "50|Carrion Vulture,50,52,Western Plaguelands,30,55|Ironbeak Hunter,50,51,Felwood,42,54" },
     { "Charge", "Boar",
@@ -105,7 +106,7 @@ local ABILITIES = {
     { "Dismember", "Crocolisk",
         "12|Loch Crocolisk,14,15,Loch Modan,56,38|Young Wetlands Crocolisk,21,22,Wetlands,64,72",
         "24|River Crocolisk,30,31,Stranglethorn Vale,37,11|Young Sawtooth Crocolisk,35,36,Swamp of Sorrows,29,36",
-        "36|Drywallow Vicejaw,36,37,Dustwallow Marsh|Freshwater Crocolisk,38,39,Riverglades,49,69",
+        "36|Drywallow Vicejaw,36,37,Dustwallow Marsh,51,27|Freshwater Crocolisk,38,39,Riverglades,49,69",
         "48|Elder Daggermaw,48,49,Dustwallow Marsh,50,59",
         "60" },
     { "Tendon Rip", "Hyena",
@@ -128,15 +129,15 @@ local ABILITIES = {
         "60" },
     { "Dust Cloud", "Tallstrider",
         "12|Fleeting Plainstrider,12,13,The Barrens,48,34|Foreststrider,14,16,Darkshore,49,31",
-        "24|Sandstrider,30,31,Desolace",
-        "36|Crazed Sandstrider,37,39,Desolace|Roving Tallstrider,37,38,Riverglades,65,61",
+        "24|Sandstrider,30,31,Desolace,40,26",
+        "36|Crazed Sandstrider,37,39,Desolace,32,76|Roving Tallstrider,37,38,Riverglades,65,61",
         "48|Moonstrider,56,57,Moonglade,37,57",
         "60|Giant Moonstrider,60,60,Moonglade,39,34" },
     { "Cower", "*",
         "5|Juvenile Snow Leopard,5,6,Dun Morogh,42,60|Nightsaber,5,6,Teldrassil,52,60",
         "15|Ornery Plainstrider,16,17,The Barrens,54,49|Moonstalker Sire,17,18,Darkshore,42,83",
         "25|Crag Stalker,25,26,Thousand Needles,44,59|Feral Mountain Lion,27,28,Hillsbrad Foothills,65,69",
-        "35|Ridge Stalker,36,37,Badlands,35,42|Crazed Sandstrider,37,39,Desolace",
+        "35|Ridge Stalker,36,37,Badlands,35,42|Crazed Sandstrider,37,39,Desolace,32,76",
         "45|Jaguero Stalker,50,50,Stranglethorn Vale,38,83|Plaguebat,53,55,Eastern Plaguelands,14,64",
         "55|Frostsaber Cub,55,56,Winterspring,52,11|Ta'shkal,57,58,Mount Hyjal,26,65" },
 }

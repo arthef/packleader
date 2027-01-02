@@ -46,7 +46,7 @@ function UnitRangedDamage() return 2.8, 10, 20 end
 function GetUnitSpeed() return 0 end
 C_Container = { GetContainerNumSlots=function() return 2 end, GetContainerItemID=function(_, s) return s end }
 UIParent, SlashCmdList = {}, {}
-installed = "0.9.7"
+installed = "0.9.8"
 function IsInGroup() return false end
 C_AddOns = { GetAddOnMetadata=function() return installed end }
 function pack(key, text)
@@ -172,7 +172,7 @@ def test_window_is_hidden_until_turned_on():
 
 
 def test_checklist_is_kept_for_the_same_version():
-    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.9.7",status={"problem"}}}')
+    lua = start('PackLeaderProbeDB={runs={},checklist={version="0.9.8",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") == "problem"
     lua = start('installed="0.1.0"; PackLeaderProbeDB={runs={},checklist={version="0.1.0",status={"problem"}}}')
     assert lua.eval("PackLeaderProbeDB.checklist.status[1]") is None

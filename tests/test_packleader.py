@@ -560,7 +560,7 @@ def test_beast_list_is_sound():
         assert levels == sorted(set(levels)) and 1 <= levels[0] and levels[-1] <= 60, name
         for beast in (b for rank in ranks for b in rank.split("|")[1:]):
             who, low, high, zone, *spot = beast.split(",")
-            assert len(spot) in (0, 2) and all(0 < int(n) < 100 for n in spot), beast
+            assert len(spot) == 2 and all(0 < int(n) < 100 for n in spot), beast
             assert 1 <= int(low) <= int(high) <= 60 and who and zone, beast
     assert len(names) == 23
 
@@ -600,7 +600,7 @@ def test_abilities_from_wild_beasts():
     assert "Rex can learn: Bite (Rank 4)" in text() and "Tame for Bite" not in text()
     # Dash from level 30, and only for beasts the hunter can tame
     lua.execute('level=30')
-    assert "Tame for Dash (Rank 1): Sandstrider (30-31, Desolace)" in text() and "Stranglethorn Tiger" not in text()
+    assert "Tame for Dash (Rank 1): Sandstrider (30-31, Desolace 40, 26)" in text() and "Stranglethorn Tiger" not in text()
     lua.execute('PL.Bars.suggestions.close:onOnClick()')
     lua.execute('petBook[1][2]="Rank 4"')
     assert text() is False  # closed ones stay away
