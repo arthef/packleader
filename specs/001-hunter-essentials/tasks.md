@@ -71,7 +71,7 @@
 - [x] T062 Fill the quiver or ammo pouch by default; the amount is an optional extra (owner, 2027-01-02)
 - [ ] T063 In-game check of T062
 - [x] T064 Coordinates for the last four beasts (owner, 2027-01-02: only one of two Dash beasts had them)
-- [ ] T065 In-game check of T064
+- [x] T065 In-game check of T064 (owner, 2027-01-02: "All good"; not known whether a Sandstrider was seen at the spot)
 - [x] T057 A timer for each Summon Hawk, 18 seconds from the cast (owner, Nunc Age, 2026-12-31)
 - [x] T058 Dismiss the Growl warning for the current dungeon run (owner, Nunc Age, 2026-12-31)
 - [x] T059 Move the warnings on their own by dragging the text (owner, Nunc Age, 2026-12-31)
